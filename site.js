@@ -165,7 +165,7 @@ const Routes=(()=>{
   let active='',rendering=false;
   const section=()=>document.querySelector('.overlay.active');
   function pageControls(page, sub, extra) {
-    const route = page==='flight'?'schedule':page;
+    const route = page==='flight'?'schedule':page==='stages'?'vehicles':page;
     document.querySelectorAll('#header-nav .nav-btn').forEach((btn,i)=>{
       const selected=['vehicles','news','schedule','analytics'][i]===route;
       btn.classList.toggle('active',selected);
@@ -179,6 +179,10 @@ const Routes=(()=>{
       const back=panel.querySelector('.op-header .op-back');
       back.querySelector('span').textContent=inVehicles?t('navVehicles'):inArticle?t('navNews'):t('navHome');
       back.onclick=()=>go(inVehicles?'#vehicles':inArticle?'#news':'');
+      if(page==='search'||page==='stages'){
+        back.querySelector('span').textContent=t('back');
+        back.onclick=()=>Routes.back(page==='stages'&&sub?'#stages':'');
+      }
     }
     if(page!=='flight')return;
     const details=extra==='details';
@@ -222,8 +226,9 @@ const Routes=(()=>{
     prev?.classList.remove('visible','active');
     unlockScroll();
     active=hash;
-    const [page,sub,extra]=hash.slice(1).split('/');
-    const name=HASH_VIEW['#'+page];
+    const [page,sub,extra,detail]=hash.slice(1).split('?')[0].split('/');
+    const params=new URLSearchParams(hash.slice(hash.indexOf('?')<0?hash.length:hash.indexOf('?')+1));
+    const name=page==='stages'?'explore':HASH_VIEW['#'+page];
     let title='';
     try {
       if(page==='menu'){
@@ -235,14 +240,25 @@ const Routes=(()=>{
         if(extra==='details') openSpec(i);else openLaunchModal(i);
       }else if(name){
         if(name==='fleet') fleetView=['compare','versions'].includes(sub)?sub:'grid';
-        if(name==='manifest'){const tab=SCHED_TABS.some(x=>x.id===sub)?sub:'all';if(tab!==currentSchedTab)schedShown=0;currentSchedTab=tab;}
+        if(name==='manifest'){
+          const tab=SCHED_TABS.some(x=>x.id===sub)?sub:'all';
+          if(tab!==currentSchedTab)schedShown=0;
+          currentSchedTab=tab;
+          Explore.schedule(params);
+        }
         if(name==='analytics')analyticsRange=Object.hasOwn(RANGE_MS,sub)?sub:'all';
         openOverlay(name);
         title=t(({fleet:'ourVehicles',manifest:'launchSchedule',news:'latestNews',analytics:'analyticsTitle',game:'flyTitle'})[name]);
+        if(name==='explore')title=Explore.page(page,sub,params);
         if(name==='fleet'&&sub){
           const v=vehicles.find(v=>v.id===sub);
           if(v){showVehicleDetail(sub);title=v.name;}
-          if(sub==='versions'&&familyList().some(s=>s.id===extra))setVersionsFamily(extra);
+          if(sub==='versions'&&familyList().some(s=>s.id===extra)){
+            setVersionsFamily(extra);
+            if(detail&&/^\d+$/.test(detail)&&Number(detail)<versionsForFamily(extra).length){
+              versionsPick=[Number(detail),null,null];renderVersionsView(el('fleet-grid-wrap'));
+            }
+          }
         }
         if(name==='news'&&sub){
           const i=allRockets.findIndex(n=>articleId(n)===sub);
@@ -250,6 +266,7 @@ const Routes=(()=>{
         }
         const target=section();
         target.tabIndex=-1;target.focus({preventScroll:true});
+        if(page==='search')el('global-search')?.focus({preventScroll:true});
       }
       document.title=title?title+' · InSpace':rootTitle;
     }finally{
@@ -277,6 +294,12 @@ const Routes=(()=>{
   el('show-menu').onclick=()=>go('#menu');
   el('hide-menu').onclick=()=>back();
   window.addEventListener('hashchange',()=>display());
-  return {go,back,display,flightId,articleId,get rendering(){return rendering;}};
+  function replaceQuery(hash){
+    if(active!==hash){
+      history.replaceState(history.state,'',hash);
+      active=hash;
+    }
+  }
+  return {go,back,display,replaceQuery,flightId,articleId,get rendering(){return rendering;}};
 })();
 Routes.display();

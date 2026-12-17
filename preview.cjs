@@ -5,9 +5,10 @@ const path = require('node:path');
 const root = __dirname;
 const port = Number(process.env.PORT || 5173);
 const files = new Set(['index.html','editor.html','site.css','editor.css','site.js','editor.js','flight-log.js','flights.js',
+  'operations.js','explore.js','explore.css','app.webmanifest','offline.js','sw.js',
   '991ef2dcfcd94c0f95050b657d1c6134.png','NO IMAGE.png','XIMA.jpg','YoutubeIMA.jpg']);
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8',
-  '.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
+  '.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 const allowed = key => files.has(key) || /^images\/[a-z0-9._-]+\.(svg|webp|jpg|png)$/i.test(key);
 
 function client(){

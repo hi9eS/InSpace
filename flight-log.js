@@ -42,7 +42,7 @@ const FlightLog = (() => {
     const seen = new Set();
     for (const l of rows) {
       checkShape(l,['rocket','vehicle','nameId','date','status','durationMin','site','target','type','desc',
-        'watchUrl','showWatchMin','landing','attempt','versionSpecs','phases']);
+        'watchUrl','showWatchMin','landing','attempt','versionSpecs','versionId','hardware','phases']);
       const checkText = (value, key) => {
         if (typeof value !== 'string' || /[<>\u0000]/.test(value)) throw Error(key);
       };
@@ -65,9 +65,24 @@ const FlightLog = (() => {
         }
       }
       const spec = l.versionSpecs;
+      if (l.versionId!==undefined) {
+        checkText(l.versionId,'versionId');
+        if (!spec || !l.versionId.trim() || l.versionId.length>100) throw Error('versionId');
+      }
+      if(l.hardware){
+        checkShape(l.hardware,['s1','s2']);
+        for(const [slot,part] of Object.entries(l.hardware)){
+          checkShape(part,slot==='s2'?['serial','limit','repair','landed']:['serial','limit','repair']);
+          checkText(part.serial,'serial');
+          if(!part.serial.trim()||part.serial.length>64)throw Error('serial');
+          if(part.repair!==undefined)checkText(part.repair,'repair');
+          if(part.limit!==undefined&&(!Number.isSafeInteger(part.limit)||part.limit<1))throw Error('limit');
+          if(part.landed!==undefined&&typeof part.landed!=='boolean')throw Error('landing');
+        }
+      }
       if (spec) {
         checkShape(spec,[...fields,'s1','s2','current']);
-        if (!spec.label || ('current' in spec && typeof spec.current!=='boolean')) throw Error('label');
+        if (!spec.label?.trim() || ('current' in spec && typeof spec.current!=='boolean')) throw Error('label');
         for (const k of fields) checkText(spec[k], k);
         for (const key of ['s1','s2']) {
           checkShape(spec[key],stage);
@@ -81,26 +96,85 @@ const FlightLog = (() => {
     return rows;
   }
 
+  // Keep the serial, first flight and current flag on each vehicle. Technical
+  // data belongs to a (family, revision) pair, serialized exactly once.
+  const technical=({height,mass,deltaV,twr,s1,s2})=>({height,mass,deltaV,twr,s1,s2});
+  const versionKey=l=>JSON.stringify([l.nameId,l.versionId]);
+  function linked(rows){
+    const catalog=new Map();
+    return validate(rows).map(row=>{
+      if(!row.versionSpecs)return row;
+      const signature=JSON.stringify(technical(row.versionSpecs));
+      const label=row.versionSpecs.label;
+      const code=row.versionId||label.match(/\bV\d+(?:\.\d+)*\b/i)?.[0].toUpperCase()||label;
+      const item={...row,versionId:code};
+      let n=1;
+      while(catalog.has(versionKey(item))&&catalog.get(versionKey(item))!==signature){
+        if(row.versionId)throw Error('versionConflict');
+        item.versionId=code+' · '+(++n);
+      }
+      catalog.set(versionKey(item),signature);
+      return item;
+    });
+  }
+  function pack(records){
+    const catalog=new Map();
+    const rows=linked(records).map(row=>{
+      if(!row.versionSpecs)return row;
+      const {versionSpecs,...rest}=row;
+      const {label,firstFlight,current}=versionSpecs;
+      catalog.set(versionKey(row),{nameId:row.nameId,versionId:row.versionId,spec:technical(versionSpecs)});
+      return {...rest,versionSpecs:{label,firstFlight,...(current===undefined?{}:{current})}};
+    });
+    return {versions:[...catalog.values()],rows};
+  }
+  function unpack(source){
+    if(Array.isArray(source))return linked(source);
+    checkShape(source,['versions','rows']);
+    if(!Array.isArray(source.versions)||!Array.isArray(source.rows))throw Error('format');
+    const versions=new Map();
+    for(const entry of source.versions){
+      checkShape(entry,['nameId','versionId','spec']);
+      checkShape(entry.spec,['height','mass','deltaV','twr','s1','s2']);
+      if(versions.has(versionKey(entry)))throw Error('versionConflict');
+      versions.set(versionKey(entry),entry.spec);
+    }
+    return linked(source.rows.map(row=>{
+      if(!row.versionSpecs)return row;
+      checkShape(row.versionSpecs,['label','firstFlight','current']);
+      if(!row.versionId||!versions.has(versionKey(row)))throw Error('versionId');
+      return {...row,versionSpecs:{...row.versionSpecs,...versions.get(versionKey(row))}};
+    }));
+  }
   function serialize(rows) {
-    return prefix + JSON.stringify(validate(rows), null, 2) + ';\n';
+    return prefix + JSON.stringify(pack(rows), null, 2) + ';\n';
   }
 
   function parse(text) {
     const body = text.trim();
     if (!body.startsWith(prefix) || !body.endsWith(';')) throw Error('format');
-    return validate(JSON.parse(body.slice(prefix.length,-1)));
+    return unpack(JSON.parse(body.slice(prefix.length,-1)));
+  }
+
+  function sameBase(saved,source){
+    if(saved===JSON.stringify(source))return true;
+    try{
+      // Older drafts store the uncompressed array as their base snapshot.
+      return serialize(unpack(JSON.parse(saved)))===serialize(unpack(source));
+    }catch{return false;}
   }
 
   function forPage(base) {
     if (preview) {
       try {
         const draft = JSON.parse(localStorage.getItem(storageKey));
-        if (draft && draft.base === JSON.stringify(base)) return validate(draft.rows);
+        if (draft && sameBase(draft.base,base)) return linked(draft.rows);
       } catch { /* Missing or invalid local storage must never change published content. */ }
       document.documentElement.dataset.previewError='true';
     }
-    return validate(base);
+    return unpack(base);
   }
-  return {flightId,withDates,watchable,link,statuses,phases,fields,stage,validate,serialize,parse,storageKey,preview,forPage};
+  return {flightId,withDates,watchable,link,statuses,phases,fields,stage,validate,serialize,parse,storageKey,preview,forPage,
+    linked,technical,pack,unpack,versionKey,sameBase};
 })();
 if (typeof module!=='undefined') module.exports=FlightLog;
