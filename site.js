@@ -53,13 +53,13 @@
     current=slides[selection];
     const live=effectiveStatus(current)==='LIVE';
     const planned=isUpcomingStatus(current.status);
-    const parts=current.rocket.match(/^(.+?)\s+(SN\d+.*)$/i);
+    const parts=current.rocket.match(/^(.+?)\s+((?:SN|TEST-)\d+.*)$/i);
     byId('feature-name').textContent=parts?.[1]||current.rocket;
     byId('feature-serial').textContent=parts?.[2]||current.versionSpecs?.label||'';
     byId('feature-kind').textContent=live?t('missionInProgress'):planned?
       (current.status==='Static Burn'?statusLabelPlain(current.status):t('upcomingLaunch')):
       OUTCOME_LAUNCHED[current.status]?t(current===lastLaunched()?'latestFlight':'pastFlight'):statusLabelPlain(current.status);
-    byId('feature-time').textContent=dateLabel(current)+(planned?' · '+current.dateObj.toLocaleTimeString(currentLang,{hour:'2-digit',minute:'2-digit'}):'');
+    byId('feature-time').textContent=dateLabel(current)+(planned?' · '+missionTime(current.dateObj):'');
     byId('feature-time').dateTime=current.dateObj.toISOString();
     byId('feature-site').textContent=current.site;
     byId('feature-watch').hidden=!FlightLog.watchable(current);
@@ -74,11 +74,11 @@
     updateTimer();
   }
 
-  function updateTimer(){
+  function updateTimer(now=Date.now()){
     const timer=byId('feature-timer');
-    const diff=Math.ceil((current.dateObj-Date.now())/1000);
-    timer.hidden=!isUpcomingStatus(current.status)||diff<0||effectiveStatus(current)==='LIVE';
-    if (!timer.hidden) timer.textContent='T− '+[Math.floor(diff/86400),Math.floor(diff/3600)%24,Math.floor(diff/60)%60,diff%60].map(pad).join(' : ');
+    const diff=Math.ceil((current.dateObj-now)/1000);
+    timer.hidden=!isUpcomingStatus(current.status)||diff<=0||effectiveStatus(current)==='LIVE';
+    if(!timer.hidden)renderMissionClock(timer,diff);
   }
 
   function populate(){
@@ -139,13 +139,21 @@
   applyLang();window.__missionTick();rebuildHeroQuick();
   populate();
   signature=state();
-  if(pending.length) setInterval(()=>{
+  let wake;
+  function syncClocks(){
+    clearTimeout(wake);
+    const now=Date.now();
+    window.__missionTick(now);
     const next=state();
     if(signature!==next){
       signature=next;selection=0;
       populate();rebuildScheduleTabs();refreshLiveUI();
-    } else updateTimer();
-  },1000);
+    } else updateTimer(now);
+    wake=setTimeout(syncClocks,1000-Date.now()%1000);
+  }
+  syncClocks();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncClocks();});
+  addEventListener('pageshow',syncClocks);
 })();
 
 /* GitHub Pages routes are fragments, so every page can be bookmarked or refreshed. */
