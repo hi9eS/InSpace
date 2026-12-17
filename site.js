@@ -2,20 +2,20 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const words = {
-    en:['Latest flight','Previous flight','Watch replay','Mission details','Flight log','Flight editor','Starfield','Next launch'],
-    ru:['Последний полёт','Прошлый полёт','Смотреть запись','О миссии','Журнал полётов','Редактор полётов','Звёздный фон','Ближайший запуск'],
-    es:['Último vuelo','Vuelo anterior','Ver repetición','Detalles de misión','Vuelos','Editar vuelos','Estrellas','Próximo lanzamiento'],
-    de:['Letzter Flug','Früherer Flug','Video ansehen','Missionsdetails','Flugbuch','Flüge bearbeiten','Sternenhimmel','Nächster Start'],
-    fr:['Dernier vol','Vol précédent','Revoir le vol','Détails du vol','Journal de vol','Éditer les vols','Ciel étoilé','Prochain lancement'],
-    zh:['最近飞行','上次飞行','观看回放','任务详情','飞行日志','编辑飞行','星空','下次发射'],
-    pt:['Último voo','Voo anterior','Ver replay','Detalhes da missão','Voos','Editar voos','Estrelas','Próximo lançamento'],
-    hi:['नवीनतम उड़ान','पिछली उड़ान','फिर देखें','मिशन विवरण','उड़ान सूची','उड़ान संपादक','तारे','अगला प्रक्षेपण'],
-    pl:['Ostatni lot','Poprzedni lot','Obejrzyj ponownie','Szczegóły misji','Dziennik lotów','Edytuj loty','Gwiazdy','Następny start'],
-    ja:['最新の飛行','過去の飛行','リプレイ','ミッション詳細','飛行記録','飛行編集','星空','次の打ち上げ'],
-    af:['Laaste vlug','Vorige vlug','Kyk weer','Sendingbesonderhede','Vluglog','Wysig vlugte','Sterre','Volgende lansering'],
-    hu:['Legutóbbi repülés','Korábbi repülés','Visszajátszás','Küldetés adatai','Repülési napló','Szerkesztő','Csillagok','Következő indítás']
+    en:['Latest flight','Previous flight','Watch replay','Mission details','Flight log','Starfield','Next launch'],
+    ru:['Последний полёт','Прошлый полёт','Смотреть запись','О миссии','Журнал полётов','Звёздный фон','Ближайший запуск'],
+    es:['Último vuelo','Vuelo anterior','Ver repetición','Detalles de misión','Vuelos','Estrellas','Próximo lanzamiento'],
+    de:['Letzter Flug','Früherer Flug','Video ansehen','Missionsdetails','Flugbuch','Sternenhimmel','Nächster Start'],
+    fr:['Dernier vol','Vol précédent','Revoir le vol','Détails du vol','Journal de vol','Ciel étoilé','Prochain lancement'],
+    zh:['最近飞行','上次飞行','观看回放','任务详情','飞行日志','星空','下次发射'],
+    pt:['Último voo','Voo anterior','Ver replay','Detalhes da missão','Voos','Estrelas','Próximo lançamento'],
+    hi:['नवीनतम उड़ान','पिछली उड़ान','फिर देखें','मिशन विवरण','उड़ान सूची','तारे','अगला प्रक्षेपण'],
+    pl:['Ostatni lot','Poprzedni lot','Obejrzyj ponownie','Szczegóły misji','Dziennik lotów','Gwiazdy','Następny start'],
+    ja:['最新の飛行','過去の飛行','リプレイ','ミッション詳細','飛行記録','星空','次の打ち上げ'],
+    af:['Laaste vlug','Vorige vlug','Kyk weer','Sendingbesonderhede','Vluglog','Sterre','Volgende lansering'],
+    hu:['Legutóbbi repülés','Korábbi repülés','Visszajátszás','Küldetés adatai','Repülési napló','Csillagok','Következő indítás']
   };
-  const keys=['latestFlight','pastFlight','replay','missionDetails','flightLog','flightEditor','skyEffects','upcomingLaunch'];
+  const keys=['latestFlight','pastFlight','replay','missionDetails','flightLog','skyEffects','upcomingLaunch'];
   for(const [lang,labels] of Object.entries(words)) keys.forEach((key,i)=>TRANSLATIONS[lang][key]=labels[i]);
   Object.assign(TRANSLATIONS.en,{launchScheduleSub:'Launches and tests · Local time',navSchedule:'Launches',watchRecord:'Watch on YouTube'});
   Object.assign(TRANSLATIONS.ru,{launchScheduleSub:'Запуски и испытания · Местное время',navSchedule:'Запуски',watchRecord:'Открыть на YouTube',statusSuccess:'Успех',schedSuccess:'Успешные',landSuccess:'Успешно',fsRecov:'Возвращена',fsLost:'Потеряна',attemptFirst:'Без переносов',statusPlanned:'Запланирован',schedStaticBurn:'Прожиг',statusStaticBurn:'Прожиг'});
@@ -145,12 +145,6 @@
       populate();rebuildScheduleTabs();refreshLiveUI();
     } else updateTimer();
   },1000);
-  if(FlightLog.preview){
-    const link=document.createElement('a');
-    link.href='editor.html';link.className='preview-flag';
-    link.textContent=document.documentElement.dataset.previewError?'Нет черновика · Открыть редактор':'Черновик · В редактор';
-    document.body.append(link);
-  }
 })();
 
 /* GitHub Pages routes are fragments, so every page can be bookmarked or refreshed. */

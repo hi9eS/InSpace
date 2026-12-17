@@ -13,7 +13,6 @@
   ],
   "shortcuts": [
     {"name": "Launches", "url": "./#schedule"},
-    {"name": "Analytics", "url": "./#analytics"},
-    {"name": "Editor", "url": "./editor.html"}
+    {"name": "Analytics", "url": "./#analytics"}
   ]
 }

@@ -31,8 +31,14 @@ async function run(){
     p.on('dialog',d=>d.accept());
     await p.addInitScript(()=>localStorage.setItem('inspace_lang','ru'));
     const visit=async route=>{await p.goto(base+route,{waitUntil:'domcontentloaded'});};
-    const draft=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(FlightLog.storageKey))?.rows);
     const text=sel=>p.locator(sel).innerText();
+    await visit('flights.js');
+    const oldCache='inspace:'+base+':v1';
+    await p.evaluate(async ({base,oldCache})=>{
+      const legacy=await caches.open(oldCache);
+      await legacy.put(base+'editor.html',new Response('old page'));
+      await caches.open('other-app');
+    },{base,oldCache});
     await visit('#schedule');
     await p.waitForFunction(()=>document.documentElement.dataset.offlineReady&&navigator.serviceWorker.controller);
     const cdp=await ctx.newCDPSession(p);
@@ -77,79 +83,46 @@ async function run(){
     await p.selectOption('#estimate-version',JSON.stringify(['sunorbit','V8.0']));
     assert.match(await text('#estimate'),/1\/1/);
     console.log('PASS fuzzy search, version target, stage pages and reliability');
-    await visit('editor.html');await p.waitForSelector('#rows button');
-    assert.equal(await p.locator('#issues button').count(),2);
-    await p.fill('#filter','SN7');
-    await p.check('#select-visible');
-    await p.fill('#batch-site','TEST PAD');
-    await p.selectOption('#batch-status','Cancelled');
-    await p.click('#apply-batch');assert.match(await text('#batch-message'),/посадки/);
-    assert.equal(await draft(),undefined);
-    await p.selectOption('#batch-status','');await p.fill('#batch-shift','15');
-    await p.click('#apply-batch');
-    assert.equal((await draft()).filter(x=>x.site==='TEST PAD').length,2);
-    await p.click('#undo');assert.equal((await draft()).filter(x=>x.site==='TEST PAD').length,0);
-    await p.click('#redo');await p.reload();
-    await p.fill('#filter','SN7');await p.locator('#rows button').first().click();
-    await p.click('#history summary');await p.locator('#revisions button').last().click();
-    assert.equal((await draft()).filter(x=>x.site==='TEST PAD').length,1);
-    console.log('PASS transactional batch, undo/redo and per-flight restore after reload');
-    const open=sel=>p.locator(sel).evaluate(e=>e.closest('details').open=true);
-    await open('#version');await p.fill('[name="spec.mass"]','2000 t');
-    await open('#hardware');await p.fill('[name="s1.serial"]','B-101');
-    await p.fill('[name="s1.limit"]','12');await p.fill('[name="s1.repair"]','Valve');
-    await p.fill('[name="s2.serial"]','S-111');await p.selectOption('[name="s2.landed"]','false');
-    await p.click('#save');
-    const data=await draft();
-    assert.ok(data.filter(x=>x.versionSpecs.mass==='2000 t').length>2);
-    assert.equal(data.find(x=>x.hardware)?.hardware.s2.landed,false);
-    const download=p.waitForEvent('download');await p.click('#download');
-    const exported=log.parse(await fs.readFile(await (await download).path(),'utf8'));
-    assert.deepEqual(exported,data);
-    await visit('?preview=1#stages');
-    await p.locator('#parts a').filter({hasText:'B-101'}).click();await p.waitForSelector('#explore .stats-line');
-    assert.match(await text('#explore'),/11 \/ 12/);assert.match((await text('#explore')).toLowerCase(),/valve/);
-    await visit('#stages');await p.waitForSelector('#parts a');
-    assert.doesNotMatch(await text('#parts'),/B-101/);
-    console.log('PASS shared specs, stage records, export and isolated preview');
-    await visit('editor.html');
-    const second=await ctx.newPage();
-    await second.goto(base+'editor.html');
-    await second.locator('#rows button').first().click();
-    await second.fill('[name="site"]','CONFLICT');
-    await p.fill('[name="rocket"]','Test vehicle SN900');
-    await p.fill('[name="date"]','2035-09-10T07:00');
-    await open('#version');
-    await p.selectOption('#version',JSON.stringify(['sunorbit','V2.2']));
-    assert.equal(await p.inputValue('[name="spec.mass"]'),'2000 t');
-    await p.click('#save');
-    const added=(await draft()).at(-1);
-    assert.equal(added.rocket,'Test vehicle SN900');
-    await second.click('#save');
-    assert.match(await second.innerText('#result'),/другой вкладке/);
-    await second.close({runBeforeUnload:false});
-    await visit('index.html?preview=1#flight/'+log.flightId(added));
-    await p.waitForSelector('#m-ai .model');
-    assert.equal(await p.locator('#m-ai .model').count(),2);
-    console.log('PASS new linked flight, concurrent draft protection and planned forecast');
+    const cacheKeys=await p.evaluate(()=>caches.keys());
+    assert.ok(!cacheKeys.includes(oldCache)&&cacheKeys.includes('other-app'));
+    const cached=await p.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>
+      (await (await caches.open(key)).keys()).map(r=>r.url))));
+    assert.doesNotMatch(cached.flat().join(' '),/editor\./i);
+    for(const file of ['editor.html','editor.js','editor.css']){
+      assert.equal((await p.request.get(base+file)).status(),404);
+    }
+    const manifest=await (await p.request.get(base+'app.webmanifest')).json();
+    assert.doesNotMatch(JSON.stringify(manifest),/editor/i);
+    await p.evaluate(()=>{
+      const rows=FlightLog.unpack(flightRecords);
+      rows[0].rocket='PRIVATE TEST';
+      localStorage.setItem('inspace.flight-editor.v1',JSON.stringify({base:JSON.stringify(flightRecords),rows}));
+    });
+    await visit('?preview=1#schedule');
+    assert.equal(await p.evaluate(()=>launches.some(l=>l.rocket==='PRIVATE TEST')),false);
+    assert.equal(await p.locator('a[href*="editor"],[data-i="flightEditor"],.preview-flag').count(),0);
+    await visit('#menu');
+    await p.waitForSelector('#site-menu[open]');
+    assert.doesNotMatch(await text('#site-menu'),/editor|редактор/i);
+    console.log('PASS public-only links, direct paths, draft isolation and cache upgrade');
     await p.setViewportSize({width:320,height:740});
-    for(const route of ['#schedule?site=Vandenberg+%28RSS%29','#analytics','#search?q=SunOrbit','#stages','#vehicles','editor.html']){
+    for(const route of ['#schedule?site=Vandenberg+%28RSS%29','#analytics','#search?q=SunOrbit','#stages','#vehicles']){
       await visit(route);
-      for(const lang of route==='editor.html'?['ru']:['ru','en','de','fr','zh','pt','es','hi','pl','ja','af','hu']){
-        if(route!=='editor.html')await p.evaluate(code=>setLang(code),lang);
+      for(const lang of ['ru','en','de','fr','zh','pt','es','hi','pl','ja','af','hu']){
+        await p.evaluate(code=>setLang(code),lang);
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         assert.equal(overflow,0,'Horizontal overflow '+route+' '+lang+' '+overflow);
       }
     }
-    console.log('PASS 320px layout across 12 locales and editor');
+    console.log('PASS 320px layout across 12 locales');
     await ctx.setOffline(true);
     for(const [route,selector] of [['','#feature-name'],['#schedule','.launch-row'],['#search?q=SN68','#hits a'],
-      ['#analytics','#estimate b'],['editor.html','#rows button'],['index.html?preview=1#stages','#parts a']]){
+      ['#analytics','#estimate b'],['index.html?preview=1#stages','#parts a']]){
       console.log('Offline /InSpace/'+route);
       await visit(route);await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector(selector);
     }
-    assert.match(await text('#parts'),/B-101/);
-    console.log('PASS offline reload of site, journal, analytics, search, editor and preview');
+    assert.equal(await p.locator('a[href*="editor"],.preview-flag').count(),0);
+    console.log('PASS offline reload of public pages');
     assert.deepEqual(errors,[]);
   }finally{await ctx.close();}
 }

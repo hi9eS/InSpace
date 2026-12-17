@@ -1,12 +1,12 @@
 'use strict';
 // A single github.io origin may host other projects. Never intercept their
-// navigations, remove their caches or store external embeds or editor data.
+// navigations, remove their caches or store external embeds.
 const base=self.registration.scope;
 const prefix='inspace:'+base+':';
-const cacheName=prefix+'v1';
+const cacheName=prefix+'v2';
 const url=path=>new URL(path,base).href;
 const shell=new Set([
-  'index.html','editor.html','site.css','editor.css','explore.css','site.js','editor.js',
+  'index.html','site.css','explore.css','site.js',
   'flights.js','flight-log.js','operations.js','explore.js','app.webmanifest','offline.js',
   'images/inspace.svg','images/vehicle.svg','images/liftoff.webp',
   'images/icon-192.png','images/icon-512.png','991ef2dcfcd94c0f95050b657d1c6134.png'
