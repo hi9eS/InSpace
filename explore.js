@@ -180,8 +180,8 @@ window.Explore=(()=>{
     const p=registry.find(part=>part.id===id);
     const title=p?stageName(p):t('passports');
     const heading='<h1 class="op-hero-title">'+esc(title)+'</h1>';
-    const hint=tr('Vehicle SN groups are provisional. Individual hardware requires a recorded stage serial.',
-      'Группы по SN аппарата предварительные. Для подтверждённого учёта укажите серийный номер ступени в редакторе.');
+    const hint=tr('Flights without a stage serial are grouped by vehicle number. This does not confirm stage reuse.',
+      'Полёты без серийного номера ступени сгруппированы по номеру аппарата. Такая группировка не подтверждает повторное использование ступени.');
     if(!p){
       host.innerHTML=heading+`<p>${hint}</p><div class="ops-fields">${label(tr('Family','Семейство'),'part-family')}
         ${label(tr('Stage','Ступень'),'part-slot')}${label(tr('Serial','Номер'),'part-query','search')}</div><div id="parts"></div>`;

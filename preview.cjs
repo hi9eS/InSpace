@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = __dirname;
 const port = Number(process.env.PORT || 5173);
-const files = new Set(['index.html','editor.html','site.css','editor.css','site.js','editor.js','flight-log.js','flights.js',
-  'operations.js','explore.js','explore.css','app.webmanifest','offline.js','sw.js',
+const files = new Set(['index.html','site.css','explore.css','site.js','flight-log.js','flights.js',
+  'operations.js','explore.js','app.webmanifest','offline.js','sw.js',
   '991ef2dcfcd94c0f95050b657d1c6134.png','NO IMAGE.png','XIMA.jpg','YoutubeIMA.jpg']);
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
@@ -54,27 +54,31 @@ function changed(key){
     pending.clear();
   },35);
 }
-for(const dir of ['','images/'])fs.watch(path.join(root,dir),(_,name)=>{if(name)changed(dir+name);});
-setInterval(()=>{for(const peer of peers)peer.write(': keepalive\n\n');},15000).unref();
-const server=http.createServer((req,res)=>{
-  res.setHeader('Cache-Control','no-store');
-  res.setHeader('X-Content-Type-Options','nosniff');
-  if(!['127.0.0.1:'+port, 'localhost:'+port].includes(req.headers.host)||!['GET','HEAD'].includes(req.method)){
-    res.writeHead(403);return res.end();
-  }
-  let key;
-  try{key=decodeURIComponent(new URL(req.url,'http://localhost').pathname.slice(1))||'index.html';}catch{res.writeHead(400);return res.end();}
-  if(key==='__changes'){
-    res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive'});
-    peers.add(res);res.write('retry: 500\n\n');
-    res.on('close',()=>peers.delete(res));return;
-  }
-  if(!allowed(key)){res.writeHead(404);return res.end();}
-  fs.readFile(path.join(root,key),(err,buf)=>{
-    if(err){res.writeHead(404);return res.end();}
-    res.setHeader('Content-Type',mime[path.extname(key)]);
-    if(key.endsWith('.html'))buf=buf.toString().replace('</body>',()=>'<script>('+client.toString()+')()</script></body>');
-    res.end(req.method==='HEAD'?undefined:buf);
+function startPreview({localFiles=new Map(),render=html=>html}={}){
+  for(const dir of ['','images/'])fs.watch(path.join(root,dir),(_,name)=>{if(name)changed(dir+name);});
+  setInterval(()=>{for(const peer of peers)peer.write(': keepalive\n\n');},15000).unref();
+  const server=http.createServer((req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    if(!['127.0.0.1:'+port, 'localhost:'+port].includes(req.headers.host)||!['GET','HEAD'].includes(req.method)){
+      res.writeHead(403);return res.end();
+    }
+    let key;
+    try{key=decodeURIComponent(new URL(req.url,'http://localhost').pathname.slice(1))||'index.html';}catch{res.writeHead(400);return res.end();}
+    if(key==='__changes'){
+      res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive'});
+      peers.add(res);res.write('retry: 500\n\n');
+      res.on('close',()=>peers.delete(res));return;
+    }
+    if(!allowed(key)&&!localFiles.has(key)){res.writeHead(404);return res.end();}
+    fs.readFile(localFiles.get(key)||path.join(root,key),(err,buf)=>{
+      if(err){res.writeHead(404);return res.end();}
+      res.setHeader('Content-Type',mime[path.extname(key)]);
+      if(key.endsWith('.html'))buf=render(buf.toString(),key).replace('</body>',()=>'<script>('+client.toString()+')()</script></body>');
+      res.end(req.method==='HEAD'?undefined:buf);
+    });
   });
-});
-server.listen(port,'127.0.0.1',()=>console.log('http://localhost:'+port+'/'));
+  return server.listen(port,'127.0.0.1',()=>console.log('http://localhost:'+port+'/'));
+}
+module.exports=startPreview;
+if(require.main===module)startPreview();

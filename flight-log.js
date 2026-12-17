@@ -1,13 +1,11 @@
-/* Static schedule shared by the public site and the editor. No runtime fields in exports. */
+/* Static schedule and catalog validation. */
 const FlightLog = (() => {
   'use strict';
   const statuses = ['Planned', 'Static Burn', 'LIVE', 'Success', 'RUD', 'SCRUB', 'Cancelled'];
   const phases = ['maxq','cutoff','sep','boostback','entry','land'];
   const fields = ['label','height','mass','deltaV','twr','firstFlight'];
   const stage = ['engines','thrust','burn','prop','recovery','reusable'];
-  const storageKey = 'inspace.flight-editor.v1';
   const prefix = 'const flightRecords = ';
-  const preview = typeof location !== 'undefined' && new URLSearchParams(location.search).has('preview');
 
   function flightId(l) {
     const key=[l.date,l.nameId,l.rocket.trim()].join('-').toLowerCase();
@@ -164,17 +162,7 @@ const FlightLog = (() => {
     }catch{return false;}
   }
 
-  function forPage(base) {
-    if (preview) {
-      try {
-        const draft = JSON.parse(localStorage.getItem(storageKey));
-        if (draft && sameBase(draft.base,base)) return linked(draft.rows);
-      } catch { /* Missing or invalid local storage must never change published content. */ }
-      document.documentElement.dataset.previewError='true';
-    }
-    return unpack(base);
-  }
-  return {flightId,withDates,watchable,link,statuses,phases,fields,stage,validate,serialize,parse,storageKey,preview,forPage,
+  return {flightId,withDates,watchable,link,statuses,phases,fields,stage,validate,serialize,parse,
     linked,technical,pack,unpack,versionKey,sameBase};
 })();
 if (typeof module!=='undefined') module.exports=FlightLog;

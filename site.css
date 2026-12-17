@@ -35,11 +35,11 @@ button{border:none;background:none;cursor:pointer}
 #site-menu::backdrop{background:#0009}
 body:has(#site-menu[open]){overflow:hidden}
 .menu-head{justify-content:space-between;margin-bottom:32px}
-#menu-nav .nav-btn,.editor-link{display:flex;justify-content:space-between;width:100%;height:auto;
+#menu-nav .nav-btn,.menu-link{display:flex;justify-content:space-between;width:100%;height:auto;
   border-bottom:1px solid var(--line);border-radius:0;padding:17px 0;font-size:13px;font-weight:600;
   color:white;text-transform:uppercase;letter-spacing:.08em}
 #menu-nav .txt,.hdr-clock{display:inline-flex!important}
-#menu-nav .nav-btn:before,#site-menu .editor-link:after{content:'↗';order:2}
+#menu-nav .nav-btn:before,#site-menu .menu-link:after{content:'↗';order:2}
 .hdr-left{margin:24px 0;gap:10px}
 #social{margin-top:24px;gap:12px}
 .effects{font-size:14px;color:var(--tx-2);display:flex;gap:12px}
@@ -118,7 +118,7 @@ body:has(#site-menu[open]){overflow:hidden}
 .journal h2,.hero-title{font-size:clamp(30px,3.8vw,64px);line-height:1.05;letter-spacing:-.04em;text-transform:uppercase}
 .text-link{font-weight:bold;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:10px 0}
 .text-link span[aria-hidden]{font-size:23px}
-.text-link:hover,.editor-link:hover{color:var(--orange)}
+.text-link:hover,.menu-link:hover{color:var(--orange)}
 #recent{margin-top:32px}
 .flight-card{border-top:1px solid var(--line);display:grid;grid-template-columns:6% 25% 1fr 16% 32px;width:100%;padding:28px 0;
   align-items:center;text-align:left;transition:background .25s,padding .25s;font-size:15px}
@@ -151,9 +151,7 @@ body:has(#site-menu[open]){overflow:hidden}
 .quick-tile:hover{border-top:1px solid white}
 .q-title{font-size:18px}.q-sub{font-size:10px}.q-arr{color:white;font-size:20px}
 footer{padding:38px var(--gutter);font-size:11px;line-height:1.7;letter-spacing:.05em}
-footer .editor-link{display:inline-flex;width:auto;margin-right:24px;border:0;padding:0;font-size:inherit}
 .foot-update{position:static;font-size:11px;margin-top:8px}
-.preview-flag{position:fixed;bottom:15px;left:15px;background:#ffb584;color:#080808;padding:8px 14px;z-index:490;font-size:14px}
 @media(max-width:980px){
   .hero-band{grid-template-columns:100%;gap:38px}
   .mission-panel{max-width:none}.traj-card{min-height:260px}
@@ -424,8 +422,8 @@ body:has(#modal-bd.active,#spec-bd.active){overflow:hidden}
 .menu-head{margin-bottom:clamp(38px,8vh,96px)}
 .menu-head img{width:clamp(140px,14vw,200px)}
 #menu-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7vw}
-#menu-nav .nav-btn,#site-menu .editor-link{font-size:clamp(24px,3vw,52px);letter-spacing:-.03em;padding:22px 0;white-space:normal;text-align:left}
-#site-menu .editor-link{font-size:18px}
+#menu-nav .nav-btn,#site-menu .menu-link{font-size:clamp(24px,3vw,52px);letter-spacing:-.03em;padding:22px 0;white-space:normal;text-align:left}
+#site-menu .menu-link{font-size:18px}
 #site-menu .hdr-left{display:inline-flex}
 #site-menu .effects,#site-menu #social{display:inline-flex;margin:0 30px;align-items:center}
 #site-menu :is(.mute-btn,.social-btn){height:44px;width:44px}
@@ -519,7 +517,7 @@ body.routed .op-header{position:relative;top:auto;background:none;height:62px;bo
 #site-menu{background:#060709;animation:pageIn .32s var(--out) both}
 #menu-nav .nav-btn{font-size:clamp(22px,2.4vw,36px);padding:19px 0}
 .menu-head{margin-bottom:5vh}
-#site-menu .editor-link{font-size:15px}
+#site-menu .menu-link{font-size:15px}
 :is(.vr-arrow,.ver-fam .dot,.lt-dot,.glow-dot,.ct-dot){box-shadow:none!important}
 :focus-visible{outline-color:white}
 .sch-fc{background:none;border-left:1px solid white;padding:6px 20px}
@@ -555,7 +553,7 @@ html:has(#site-menu[open]){overflow:hidden}
   .spec-go,.spec-go:first-child{padding:12px 15px}
   .vt-btn,.ver-fam,.sch-tab,.range-pill,.cad-btn,.ver-slot select{font-size:10px;padding:10px}
   .op-header{height:50px}
-  #site-menu .editor-link{font-size:13px}
+  #site-menu .menu-link{font-size:13px}
 }
 
 
@@ -578,7 +576,6 @@ html:has(#site-menu[open]){overflow:hidden}
   .sch-tab .cnt{font-size:10px}
   .lr-right{gap:12px}
   .lr-name strong{font-size:16px}
-  .preview-flag{font-size:12px}
   .feature-photos img{object-position:72% 5%}
   .spec-illustration{align-self:center}
 }
@@ -752,7 +749,7 @@ body.routed :is(.overlay.active,#modal-bd.active,#spec-bd.active,#modal,#spec-pa
 #site-menu .nav-btn,.nav-btn .txt,.op-back,.m-close,.action,.text-link{transition:color .2s,transform .28s var(--out),background .25s,border-color .25s}
 #site-menu .nav-btn:hover .txt{transform:translateX(6px)}
 .nav-btn.active:after{left:0;right:0}
-#menu-nav .nav-btn:before,#site-menu .editor-link:after{font-size:.77em}
+#menu-nav .nav-btn:before,#site-menu .menu-link:after{font-size:.77em}
 #menu-nav .nav-btn:after{height:1px}
 .m-track-fill,.m-track-line{top:14px}
 .tele-cell,.flight-card,.chart-card,.quick-tile,.log-row,.veh-row,.launch-row,.m-stat,.vd-spec,.vd-stage{
@@ -811,7 +808,7 @@ body.routed .op-header,.flight-navigation{display:flex;align-items:center;height
 .spec-lead>div{padding-block:8px}
 .spec-nav,.m-links{gap:10px;align-items:center;margin-top:18px}
 .spec-nav .spec-go,.m-links .ghost-btn,.m-watch a.ignition-btn,
-#modal.has-stage .m-links .ghost-btn,#ov-manifest .journal-heading .text-link{
+#modal.has-stage .m-links .ghost-btn{
  font-size:12px;font-weight:600;letter-spacing:.01em;text-transform:none;padding:9px 16px;min-height:38px;
  border-radius:3px;gap:9px;justify-content:center}
 .family-link{color:#f5f5f5}
@@ -826,8 +823,6 @@ body.routed .op-header,.flight-navigation{display:flex;align-items:center;height
 .m-player .m-watch-btn,.m-player .m-watch-btn:hover{font-size:11px;line-height:1.4;letter-spacing:.04em}
 #modal.has-stage .m-links{display:flex;flex-wrap:wrap}
 .m-track-multi .pl,.m-phase .pt{font-size:11px}
-#ov-manifest .journal-heading .text-link{border:1px solid #545454}
-#ov-manifest .journal-heading .text-link:hover{border-color:white}
 .manifest-controls{margin:20px 0 16px;gap:15px}
 .search-box input,.search-box input:focus{font-size:16px;height:46px}
 .search-box input::placeholder{font-size:14px;letter-spacing:.01em;text-transform:none;color:#b9b9b9}
