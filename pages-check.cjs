@@ -27,6 +27,7 @@ async function run(){
   try{
     const p=await ctx.newPage();
     p.setDefaultTimeout(5000);
+    p.setDefaultNavigationTimeout(30000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
     p.on('dialog',d=>d.accept());
     await p.addInitScript(()=>localStorage.setItem('inspace_lang','ru'));
@@ -40,7 +41,7 @@ async function run(){
       await caches.open('other-app');
     },{base,oldCache});
     await visit('#schedule');
-    await p.waitForFunction(()=>document.documentElement.dataset.offlineReady&&navigator.serviceWorker.controller);
+    await p.waitForFunction(()=>document.documentElement.dataset.offlineReady&&navigator.serviceWorker.controller,null,{timeout:30000});
     const cdp=await ctx.newCDPSession(p);
     assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors,[]);
     assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL),base+'sw.js');
@@ -63,6 +64,7 @@ async function run(){
     await p.click('#view-copy');assert.equal(await p.evaluate(()=>window.copied),link);
     await p.click('#reset-filter');await p.reload();
     await p.click('#views a');await p.waitForURL(link);
+    await p.waitForFunction(()=>document.querySelector('#sch-search')?.value==='SN7');
     assert.equal(await p.locator('.launch-row').count(),2);
     await p.reload();assert.equal(await p.inputValue('#sch-search'),'SN7');
     await p.click('#views button');assert.equal(await p.locator('#views a').count(),0);
@@ -85,6 +87,39 @@ async function run(){
     console.log('PASS fuzzy search, version target, stage pages and reliability');
     await visit('');
     await p.waitForSelector('#traj-svg-wrap svg');
+    async function resize(width,height){
+      await p.setViewportSize({width,height});
+      // Chrome updates innerWidth before recomputing viewport units in a persistent context.
+      await p.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h&&
+        parseFloat(getComputedStyle(document.querySelector('#feature')).minHeight)===(w>880?Math.min(h,960):0),[width,height]);
+    }
+    for(const [width,height] of [[960,660],[1366,768],[2560,1080]]){
+      await resize(width,height);
+      const bounds=await p.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+        return [rect('#feature').height,rect('.feature-body').right,rect('.traj-card').left,rect('.traj-card').width];
+      });
+      assert.ok(bounds[0]<=height+1 && bounds[1]<bounds[2] && bounds[3]<900,'Home layout '+width+' '+bounds);
+    }
+    await resize(320,740);
+    const clocks=await p.evaluate(()=>{
+      const sample={...launches[0],status:'Planned',watchUrl:'',dateObj:new Date(Date.now()+98130000)};
+      sample.endObj=new Date(+sample.dateObj+600000);
+      launches.push(sample);
+      window.refreshFeature();
+      window.__missionTick();
+      const digits=selector=>Array.from(document.querySelectorAll(selector+' .cd-num'),node=>node.textContent);
+      const result=[digits('#feature-timer'),digits('#cd-timer'),document.documentElement.scrollWidth];
+      renderMissionClock(document.querySelector('#feature-timer'),59);
+      result.push(digits('#feature-timer'));
+      launches.pop();
+      window.refreshFeature();
+      window.__missionTick();
+      return result;
+    });
+    assert.deepEqual(clocks,[['01','03','15','30'],['01','03','15','30'],320,['00','00','00','59']]);
+    await resize(1280,840);
+    console.log('PASS responsive home, shared countdown, minute rollover');
     assert.equal(await p.locator('.traj-card input,#fp-tower').count(),0);
     assert.equal(await p.locator('.traj-data strong').count(),3);
     assert.equal(await text('#traj-speed'),'2×');

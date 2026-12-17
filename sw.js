@@ -3,7 +3,7 @@
 // navigations, remove their caches or store external embeds.
 const base=self.registration.scope;
 const prefix='inspace:'+base+':';
-const cacheName=prefix+'v4';
+const cacheName=prefix+'v5';
 const url=path=>new URL(path,base).href;
 const shell=new Set([
   'index.html','site.css','explore.css','site.js','transfer.js','profile-view.js','trajectory.js',

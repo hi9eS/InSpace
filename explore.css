@@ -8,6 +8,12 @@
 .ops-bar{margin:12px 0}
 #ov-manifest .manifest-controls{display:grid;grid-template-columns:minmax(0,1fr)}
 #refine>.ops-bar:first-child{margin:0}
+@media(min-width:1000px){
+  #ov-manifest .manifest-controls{grid-template-columns:minmax(230px,1fr) minmax(0,1.8fr);align-items:center;gap:14px 28px;margin:26px 0 18px}
+  #ov-manifest .manifest-controls .sch-tabs{grid-column:1/-1}
+  #ov-manifest .manifest-controls:has(#advanced[open],#views:not(:empty),#filter-note:not(:empty),#save-form:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  #ov-manifest .search-box input{height:42px}
+}
 #conditions{margin:16px 0 0}
 .ops-bar .ops-count{margin-right:auto;padding:0 6px;font-variant-numeric:tabular-nums}
 .ops-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;margin:17px 0}
@@ -24,7 +30,7 @@
 #views a{border-radius:3px 0 0 3px}
 #view-title{width:min(320px,100%)}
 #filter-note:not(:empty){margin-top:10px}
-.ops .result-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 22px;gap:16px;align-items:center;min-height:65px;
+.ops .result-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 22px;gap:16px;align-items:center;min-height:64px;
   padding:15px 0;border-bottom:1px solid #2a2a2a;color:#fff;transition:border-color .2s}
 .ops .result-row:hover{border-color:#eee}
 .ops .result-row i{font:400 17px var(--f-ui);text-align:right;transition:transform .2s}
@@ -34,9 +40,20 @@
 .ops-label{margin-bottom:20px}
 #part-links .result-row{min-height:45px;padding-block:10px}
 #part-links .result-row span{font-size:13px}
-#global-search{margin:27px 0 7px;min-height:52px;font-size:clamp(16px,1.2vw,20px);padding:12px 16px}
+#global-search{margin:20px 0 8px;min-height:48px;font-size:17px;padding:12px 0;border-width:0 0 1px;border-radius:0;background:transparent}
+#global-search::placeholder{color:#bbb}
+#ov-explore .ops .result-row{gap:10px 24px}
+#ov-explore .ops .result-row span:first-child{font-size:17px;font-weight:600;letter-spacing:-.01em}
+#ov-explore .ops .result-row span:nth-child(2){font-size:14px}
+#ov-explore .ops small{font-size:12px;letter-spacing:.045em;font-weight:400}
+@media(max-width:750px){
+  #ov-explore .ops .result-row{gap:5px 12px}
+  #ov-explore .ops .result-row span:first-child{font-size:16px}
+  #categories button{flex:1 1 auto}
+  #refine>.ops-bar button{flex:1 1 auto}
+}
 #categories{margin-bottom:22px}
-#reliability{margin:22px 0 30px;padding:16px 0;border-block:1px solid #383838}
+#reliability{margin:18px 0 26px;padding:20px 0;border-block:1px solid #383838}
 #reliability .ops-bar{margin:0 0 14px;align-items:center;gap:15px}
 #reliability label{display:flex;align-items:center;max-width:100%}
 #reliability select{width:auto;max-width:220px}

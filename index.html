@@ -940,11 +940,16 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
         <span id="feature-site"></span>
       </div>
     </div>
-    <div id="feature-timer" hidden></div>
+    <div id="feature-timer" role="timer" hidden></div>
     <p class="admin-banner" data-admin="banner"></p>
     <div class="feature-actions">
       <button class="action solid" id="feature-watch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg><span></span></button>
       <button class="action" id="feature-details"><span data-i="missionDetails">Mission details</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="slide-controls" id="slides">
+      <span id="slide-number"></span><div class="progress"><div></div></div><span id="slide-total"></span>
+      <button id="slide-prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="slide-next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
   </div>
   <section class="traj-card" aria-labelledby="traj-title">
@@ -979,11 +984,6 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
     </div>
   </section>
   <button class="down" id="scroll-content" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="m3 8 9 9 9-9"/></svg></button>
-  <div class="slide-controls" id="slides">
-    <span id="slide-number"></span><div class="progress"><div></div></div><span id="slide-total"></span>
-    <button id="slide-prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-    <button id="slide-next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-  </div>
 </section>
 <section class="hero" id="hero">
     <div class="telemetry">
@@ -3023,48 +3023,80 @@ function showNewsList(){
 /* ════════════════════════════════════════════════════════════
    MISSION CONTROL · countdown / live / standby
 ════════════════════════════════════════════════════════════ */
+const clockLabels={
+  en:['Days','Hours','Minutes','Seconds'],ru:['Дни','Часы','Минуты','Секунды'],
+  es:['Días','Horas','Minutos','Segundos'],de:['Tage','Stunden','Minuten','Sekunden'],
+  fr:['Jours','Heures','Minutes','Secondes'],pt:['Dias','Horas','Minutos','Segundos'],
+  zh:['天','小时','分钟','秒'],hi:['दिन','घंटे','मिनट','सेकंड'],pl:['Dni','Godziny','Minuty','Sekundy'],
+  ja:['日','時間','分','秒'],af:['Dae','Ure','Minute','Sekondes'],hu:['Nap','Óra','Perc','Másodperc']
+};
+function renderMissionClock(host,seconds,elapsed=false){
+  const labels=clockLabels[currentLang]||clockLabels.en;
+  const count=elapsed?3:4;
+  if(host.childElementCount!==count||host.lang!==currentLang){
+    host.lang=currentLang;
+    host.setAttribute('role','timer');
+    host.setAttribute('aria-label',t(elapsed?'missionInProgress':'nextLaunch'));
+    host.replaceChildren(...labels.slice(-count).map(label=>{
+      const unit=document.createElement('div'),num=document.createElement('span'),caption=document.createElement('span');
+      unit.className='cd-unit';num.className='cd-num';caption.className='cd-lbl';
+      caption.textContent=label;
+      unit.append(num,caption);
+      return unit;
+    }));
+  }
+  for(let i=count-1;i>=0;i--){
+    const base=i===count-3?24:60;
+    const value=String(i?seconds%base:seconds).padStart(2,'0');
+    const num=host.children[i].firstElementChild;
+    if(num.textContent!==value)num.textContent=value;
+    seconds=Math.floor(seconds/base);
+  }
+}
+function missionTime(date,withDate=false){
+  const fmt={hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
+  if(date.getSeconds())fmt.second='2-digit';
+  if(withDate)return date.toLocaleString(currentLang,{...fmt,year:'numeric',month:'short',day:'numeric'});
+  return date.toLocaleTimeString(currentLang,fmt);
+}
 (function(){
   const dot=document.getElementById('mp-dot'),tagE=document.getElementById('mp-tag-text'),
         mission=document.getElementById('mp-mission'),clabel=document.getElementById('mp-clabel'),
         readout=document.getElementById('mp-readout'),meta=document.getElementById('mp-meta');
   let mode='',last10=false;const rwl={};
-  const pad=n=>String(Math.max(0,n)).padStart(2,'0');
-  const findNext=()=>launches.filter(l=>isUpcomingStatus(l.status)&&l.endObj.getTime()>Date.now()).sort((a,b)=>a.dateObj-b.dateObj)[0]||null;
+  const findNext=now=>launches.filter(l=>isUpcomingStatus(l.status)&&l.endObj.getTime()>now).sort((a,b)=>a.dateObj-b.dateObj)[0]||null;
   const setDot=c=>{if(dot)dot.className='dot '+c;};
   const fmtDate=l=>l.dateObj.toLocaleDateString(currentLang,{month:'short',day:'numeric',year:'numeric'});
   function metaCells(cells){const signature=JSON.stringify(cells);if(signature===meta.dataset.content)return;meta.dataset.content=signature;meta.innerHTML=cells.map(c=>`<div class="mp-mc"><div class="mp-mc-l">${c.l}</div><div class="mp-mc-v">${c.v}</div></div>`).join('');}
-  function buildCount(){readout.innerHTML=`<div id="cd-timer"><div class="cd-unit" id="cd-days-u"><div class="cd-num" id="cd-d">00</div><div class="cd-lbl">Days</div></div><div class="cd-sep" id="cd-days-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-h">00</div><div class="cd-lbl">Hrs</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-m">00</div><div class="cd-lbl">Min</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-s">00</div><div class="cd-lbl">Sec</div></div></div>`;}
-  function buildLive(){readout.innerHTML=`<div id="cd-timer"><div class="cd-unit"><div class="cd-num" id="cd-h">00</div><div class="cd-lbl">Hrs</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-m">00</div><div class="cd-lbl">Min</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-s">00</div><div class="cd-lbl">Sec</div></div></div>`;}
+  function showClock(nextMode,seconds){
+    if(mode!==nextMode){
+      mode=nextMode;
+      const clock=document.createElement('div');
+      clock.id='cd-timer';
+      readout.replaceChildren(clock);
+    }
+    renderMissionClock(readout.firstElementChild,seconds,mode==='live');
+  }
   function buildStandby(){readout.innerHTML=`<div class="standby-readout"><div class="sr-big">${t('standby')}</div><div class="sr-line" id="sr-line"></div></div>`;}
-  function tick(){
-    const now=Date.now();const cur=findNext();
+  function tick(now=Date.now()){
+    const cur=findNext(now);
     const watch=document.getElementById('status-watch');
     const key=cur&&FlightLog.watchable(cur)?'watchLive':launches.some(l=>OUTCOME_LAUNCHED[l.status]&&l.watchUrl)?'replay':'watchLaunch';
     if(watch.dataset.i!==key){watch.dataset.i=key;watch.textContent=t(key);}
     meta.title=t('missionDetails');
     if(cur&&cur.dateObj.getTime()-now>0){
-      if(mode!=='count'){mode='count';buildCount();}
       setDot('mp-ndot-go');
       clabel.style.display='';clabel.textContent=t('nextLaunch');clabel.classList.remove('amber');
-      const ts=Math.floor((cur.dateObj.getTime()-now)/1000),days=Math.floor(ts/86400);
-      const du=document.getElementById('cd-days-u'),ds=document.getElementById('cd-days-sep');
-      if(du&&ds){du.style.display=days>0?'':'none';ds.style.display=days>0?'':'none';}
-      const e=document.getElementById('cd-d');if(e)e.textContent=pad(days);
-      document.getElementById('cd-h').textContent=pad(Math.floor((ts%86400)/3600));
-      document.getElementById('cd-m').textContent=pad(Math.floor((ts%3600)/60));
-      document.getElementById('cd-s').textContent=pad(ts%60);
+      const ts=Math.ceil((cur.dateObj.getTime()-now)/1000);
+      showClock('count',ts);
       metaCells([{l:t('lblVehicle'),v:cur.vehicle||'—'},{l:t('lblSite'),v:cur.site||'—'},{l:t('lblAttempt'),v:(()=>{const a=String(cur.attempt||'').trim();return (+a>=2)?t('attemptN').replace('{n}',a):t('attemptFirst');})()}]);
       if(ts<=10){playSound('final10');if(!last10){last10=true;showToast({icon:'rocket',color:'#ff9e3d',title:t('notifT10'),sub:t('notifT10Sub'),duration:5000});}}else last10=false;
       return;
     }
     if(cur&&now>=cur.dateObj.getTime()&&now<cur.endObj.getTime()){
-      if(mode!=='live'){mode='live';buildLive();}
       setDot('mp-ndot-hold');
       clabel.style.display='';clabel.textContent=t('missionInProgress');clabel.classList.add('amber');
-      const el=Math.floor((now-cur.dateObj.getTime())/1000);
-      document.getElementById('cd-h').textContent=pad(Math.floor(el/3600));
-      document.getElementById('cd-m').textContent=pad(Math.floor((el%3600)/60));
-      document.getElementById('cd-s').textContent=pad(el%60);
+      showClock('live',Math.floor((now-cur.dateObj.getTime())/1000));
       metaCells([{l:t('lblVehicle'),v:cur.vehicle||'—'},{l:t('lblSite'),v:cur.site||'—'},{l:t('lblAttempt'),v:(()=>{const a=String(cur.attempt||'').trim();return (+a>=2)?t('attemptN').replace('{n}',a):t('attemptFirst');})()}]);
       return;
     }
@@ -3083,7 +3115,7 @@ function showNewsList(){
   }
   window.registerRowWatch=(i,el)=>{rwl[i]=el;};
   window.__missionTick=tick;
-  tick();setInterval(tick,1000);
+  tick();
 })();
 
 /* ════════════════════════════════════════════════════════════
@@ -3134,7 +3166,7 @@ function renderScheduleRows(reset){
   cont.innerHTML=shown.map(l=>{
     const idx=launches.indexOf(l);const es=effectiveStatus(l);const col=statusColor(es);
     const d=l.dateObj.toLocaleDateString(currentLang,{year:'numeric',month:'short',day:'numeric'});
-    const tm=l.dateObj.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});
+    const tm=missionTime(l.dateObj);
     const watch=FlightLog.watchable(l)?`<a class="row-watch visible" href="${l.watchUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${OUTCOME_LAUNCHED[l.status]?t('replay'):t('watchLive')}</a>`:'';
     return `<div class="launch-row" tabindex="0" role="button" onclick="openLaunchModal(${idx})"><div class="lr-name"><span class="lr-idx">#${String(l.seq).padStart(2,'0')}</span><strong>${l.rocket}</strong></div><div class="lr-meta">${d}</div><div class="lr-time">${tm}</div><div class="lr-right">${watch}<div class="status-badge${es==='LIVE'?' status-live':''}" style="color:${col}">${es==='LIVE'?'<span class="live-dot"></span>':''}${statusLabel(es)}</div></div></div>`;
   }).join('');
@@ -3336,7 +3368,7 @@ function openLaunchModal(idx){
   if(l.type&&l.type.trim()){typeEl.textContent=l.type;typeEl.style.display='';}else{typeEl.style.display='none';}
   {const mp=document.getElementById('m-profile');mp.innerHTML=missionProfileInner(l);mp.setAttribute('data-live',isMissionLive(l)?'1':'0');}
   {const aiEl=document.getElementById('m-ai');if(aiEl){if(isUpcomingStatus(l.status)){aiEl.innerHTML=aiAnalysisHTML(l);aiEl.style.display='';}else{aiEl.innerHTML='';aiEl.style.display='none';}}}
-  const dStr=l.dateObj.toLocaleString(currentLang,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const dStr=missionTime(l.dateObj,true);
   const at=String(l.attempt||'').trim();
   const cell4=(at===''||at==='0')?{l:t('lblSite'),v:l.site||'—'}
     :(at==='1')?{l:t('lblAttempt'),v:t('attemptFirst')}
@@ -3444,7 +3476,7 @@ function openSpec(idx){
   if(veh)specCells.push({lbl:t('specFirstStage'),val:(l.landing===true?t('fsRecov'):(l.landing===false?t('fsLost'):'—'))});
   document.getElementById('spec-grid').innerHTML=specs.length?specCells.map(s=>`<div class="m-stat"><div class="m-stat-l">${specLabel(s.lbl)}</div><div class="m-stat-v">${s.val}</div></div>`).join(''):`<div class="spec-empty">${t('noImage')}</div>`;
   document.getElementById('spec-msec').textContent=t('details');
-  const dStr=l.dateObj.toLocaleString(currentLang,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const dStr=missionTime(l.dateObj,true);
   const mf=[{l:t('lblStatus'),v:statusLabelPlain(effectiveStatus(l))},{l:t('lblDate'),v:dStr},{l:t('lblSite'),v:l.site||'—'}];
   mf.push({l:t('lblLanding'),v:l.landing===true?t('landSuccess'):(l.landing===false?t('landFail'):'—')});
   if(l.target&&l.target.trim())mf.push({l:t('lblTarget'),v:l.target});

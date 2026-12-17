@@ -20,6 +20,13 @@ test('UTC+5 dates, fractional minutes and broadcast window',()=>{
   assert.equal(log.watchable(planned,planned.dateObj-1800001),false);
   assert.equal(log.watchable(planned,planned.dateObj-1800000),true);
 });
+test('optional launch seconds survive round trips and respect the UTC+5 date boundary',()=>{
+  const entry={...rows[0],date:'2027-01-01 00:01:37'};
+  const [record]=log.parse(log.serialize([entry]));
+  assert.equal(log.withDates(record).dateObj.toISOString(),'2026-12-31T19:01:37.000Z');
+  for(const date of ['2027-01-01 00:01:60','2027-01-01 24:00:00','2027-01-01 00:01:3'])
+    assert.throws(()=>log.validate([{...entry,date}]),/date/);
+});
 test('invalid input, duplicate flights and executable content are rejected',()=>{
   const row=rows[0];
   for(const delta of [{date:'2026-02-29 12:00'},{watchUrl:'javascript:void(0)'},{rocket:'<img>'},

@@ -13,6 +13,8 @@ Run `node preview.cjs` with Node.js 20+ and open [InSpace](http://localhost:5173
 
 The site reads the public catalog from `flights.js`. Update this file in the publishing branch to change the schedule. Flight dates use UTC+05:00 and are shown in each reader's local time zone. The fields `nameId` and `versionId` link a flight to a technical revision. Keep both historical SN57 revisions distinct. Validate changes before publishing.
 
+For a scheduled launch, set `status` to `Planned` and use `YYYY-MM-DD HH:mm` or `YYYY-MM-DD HH:mm:ss` in `date`. The home page counts down to the selected launch. The mission status section always tracks the nearest active or upcoming launch. The countdown follows the visitor’s system clock.
+
 ## Static Pages features
 
 - The homepage cycles through Suborbital, Orbital, Moon and Mars independently of the flight archive. Select a profile to restart it. Use the arrows beneath the diagram to visit individual phases. Playback pauses off screen and starts paused with reduced motion.

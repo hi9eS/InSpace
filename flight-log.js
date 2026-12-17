@@ -12,7 +12,7 @@ const FlightLog = (() => {
     return encodeURIComponent(key.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/-$/,''));
   }
   function withDates(record) {
-    const dateObj = new Date(record.date.replace(' ','T') + ':00+05:00');
+    const dateObj = new Date(record.date.replace(' ','T') + '+05:00');
     return {...record, dateObj, endObj:new Date(+dateObj + record.durationMin * 60000)};
   }
 
@@ -49,8 +49,8 @@ const FlightLog = (() => {
       if (!/^[a-z][a-z0-9_-]*$/.test(l.nameId) || l.nameId in Object.prototype) throw Error('nameId');
       if (!statuses.includes(l.status)) throw Error('status');
       const time = withDates(l).dateObj;
-      if (!/^[1-9]\d{3}-\d\d-\d\d \d\d:\d\d$/.test(l.date) || !Number.isFinite(+time) ||
-          new Date(+time+5*3600000).toISOString().slice(0,16).replace('T',' ')!==l.date) throw Error('date');
+      if (!/^[1-9]\d{3}-\d\d-\d\d \d\d:\d\d(?::[0-5]\d)?$/.test(l.date) || !Number.isFinite(+time) ||
+          new Date(+time+5*3600000).toISOString().slice(0,l.date.length).replace('T',' ')!==l.date) throw Error('date');
       if (!Number.isFinite(l.durationMin) || l.durationMin<=0 || !Number.isFinite(+withDates(l).endObj)) throw Error('durationMin');
       if (!Number.isSafeInteger(l.showWatchMin) || l.showWatchMin<0) throw Error('showWatchMin');
       if (![true,false,null].includes(l.landing) || !/^\d*$/.test(l.attempt)) throw Error('landing');
