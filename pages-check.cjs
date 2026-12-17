@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const log=require('./flight-log');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json',
-  '.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+  '.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{
   const name=req.url.split('?')[0].replace(/^\/InSpace\//,'')||'index.html';
   const type=types[path.extname(name)];
@@ -83,11 +83,77 @@ async function run(){
     await p.selectOption('#estimate-version',JSON.stringify(['sunorbit','V8.0']));
     assert.match(await text('#estimate'),/1\/1/);
     console.log('PASS fuzzy search, version target, stage pages and reliability');
+    await visit('');
+    await p.waitForSelector('#traj-svg-wrap svg');
+    assert.equal(await p.locator('.traj-card input,#fp-tower').count(),0);
+    assert.equal(await p.locator('.traj-data strong').count(),3);
+    assert.equal(await text('#traj-speed'),'2×');
+    await p.click('#traj-speed');
+    assert.equal(await text('#traj-speed'),'4×');
+    await p.reload();
+    assert.equal(await text('#traj-speed'),'4×');
+    await p.click('#traj-speed');
+    assert.equal(await text('#traj-speed'),'1×');
+    await p.click('#traj-speed');
+    assert.equal(await text('#traj-speed'),'1:1');
+    await p.click('#traj-speed');
+    for(const [id,count] of [['suborbital',17],['orbital',24],['moon',23],['mars',23]]){
+      await p.click('#'+id);
+      const result=await p.evaluate(()=>{
+        const seen=new Set(),next=document.getElementById('fp-next'),prev=document.getElementById('fp-prev');
+        for(let i=0;i<30;i++){
+          const host=document.getElementById('traj-svg-wrap');
+          if(/NaN|Infinity/.test(host.innerHTML))throw Error('Non-finite trajectory');
+          seen.add(document.getElementById('fp-chapter').textContent);
+          if(next.disabled)break;
+          next.click();
+        }
+        const altitude=document.getElementById('fp-alt').textContent;
+        for(let i=0;i<30&&!prev.disabled;i++)prev.click();
+        return [seen.size,altitude,prev.disabled];
+      });
+      assert.equal(result[0],count,id);
+      assert.equal(result[2],true);
+      if(id==='moon'||id==='mars')assert.equal(parseInt(result[1]),id==='moon'?100:300);
+    }
+    console.log('PASS forward and back through all 87 chapters and 1:1 mode');
+    await p.click('#orbital');
+    await p.waitForSelector('#fp-path-transfer',{state:'attached'});
+    assert.equal(await p.getAttribute('#orbital','aria-pressed'),'true');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.getAttribute('#suborbital','aria-pressed'),'true');
+    await p.hover('#mp-meta');
+    assert.ok(await p.locator('.mp-mc').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)')));
+    await p.click('#feature-details');
+    await p.waitForSelector('#spec-bd.active');
+    await p.click('.spec-stages summary');
+    const top=()=>p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+    const bottom=()=>p.waitForFunction(()=>scrollY>0&&document.querySelector('#spec-stages').getBoundingClientRect().bottom<=innerHeight+1);
+    await top();await p.mouse.move(640,590);await p.mouse.wheel(0,1200);await bottom();
+    await top();await p.keyboard.press('End');await bottom();
+    const latest=await text('#spec-name');
+    await p.click('#spec-panel [data-step="-1"]');
+    await p.waitForFunction(name=>document.getElementById('spec-name').textContent!==name,latest);
+    await p.click('#spec-panel [data-step="1"]');
+    await p.waitForFunction(name=>document.getElementById('spec-name').textContent===name,latest);
+    await p.setViewportSize({width:390,height:700});
+    if(!await p.locator('.spec-stages').evaluate(n=>n.open))await p.click('.spec-stages summary');
+    await top();
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    for(const y of [630,520,390,260,150,90,0]){
+      const type=y===630?'touchStart':y?'touchMove':'touchEnd';
+      await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:y?[{x:210,y}]:[]});
+    }
+    await p.waitForFunction(()=>scrollY>100);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await p.setViewportSize({width:1280,height:840});
+    console.log('PASS profile selection, hover, wheel, End, touch and adjacent flights');
     const cacheKeys=await p.evaluate(()=>caches.keys());
     assert.ok(!cacheKeys.includes(oldCache)&&cacheKeys.includes('other-app'));
     const cached=await p.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>
       (await (await caches.open(key)).keys()).map(r=>r.url))));
     assert.doesNotMatch(cached.flat().join(' '),/editor\./i);
+    for(const image of ['moon','earth','mars'])assert.ok(cached.flat().includes(base+'images/'+image+'.jpg'));
     for(const file of ['editor.html','editor.js','editor.css']){
       assert.equal((await p.request.get(base+file)).status(),404);
     }
@@ -106,7 +172,7 @@ async function run(){
     assert.doesNotMatch(await text('#site-menu'),/editor|редактор/i);
     console.log('PASS public-only links, direct paths, draft isolation and cache upgrade');
     await p.setViewportSize({width:320,height:740});
-    for(const route of ['#schedule?site=Vandenberg+%28RSS%29','#analytics','#search?q=SunOrbit','#stages','#vehicles']){
+    for(const route of ['','#schedule?site=Vandenberg+%28RSS%29','#analytics','#search?q=SunOrbit','#stages','#vehicles']){
       await visit(route);
       for(const lang of ['ru','en','de','fr','zh','pt','es','hi','pl','ja','af','hu']){
         await p.evaluate(code=>setLang(code),lang);
@@ -121,6 +187,7 @@ async function run(){
       console.log('Offline /InSpace/'+route);
       await visit(route);await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector(selector);
     }
+    await visit('');await p.waitForSelector('#traj-svg-wrap svg');
     assert.equal(await p.locator('a[href*="editor"],.preview-flag').count(),0);
     console.log('PASS offline reload of public pages');
     assert.deepEqual(errors,[]);
