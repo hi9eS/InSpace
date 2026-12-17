@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Редактор полётов · InSpace</title>
+  <link rel="stylesheet" href="editor.css">
+  <script defer src="flights.js"></script>
+  <script defer src="flight-log.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <header>
+    <a href="index.html"><img src="images/inspace.svg" width="148" alt="InSpace"></a>
+    <a href="index.html#schedule">Расписание ↗</a>
+  </header>
+  <main>
+    <div class="top">
+      <div><p class="kicker">InSpace / UTC+5</p><h1>Редактор полётов</h1></div>
+      <button id="new" class="primary">＋ Новый полёт</button>
+    </div>
+    <p id="notice" role="status">Изменения хранятся в этом браузере. Для публикации обновите flights.js в GitHub.</p>
+    <div class="work">
+      <aside>
+        <h2>Журнал <span id="count"></span></h2>
+        <input id="filter" type="search" aria-label="Поиск по журналу" placeholder="Поиск по названию или дате">
+        <div id="rows"></div>
+      </aside>
+      <section>
+        <form id="flight" autocomplete="off">
+          <div class="bar"><h2 id="heading">Новый полёт</h2><button id="duplicate" type="button" hidden>Создать копию</button></div>
+          <div class="fields">
+            <label class="wide">Название миссии *<input name="rocket" required maxlength="120" placeholder="SunOrbit One SN…"></label>
+            <label>Семейство *<input name="nameId" required list="families" pattern="[a-z][a-z0-9_\-]*" maxlength="60" title="Строчные латинские буквы, цифры, дефис или подчёркивание"></label>
+            <datalist id="families"></datalist>
+            <label>Аппарат<input name="vehicle" placeholder="Как в названии миссии" maxlength="120"></label>
+            <label>Дата и время старта · UTC+5 *<input name="date" type="datetime-local" required></label>
+            <label>Статус *<select name="status"></select></label>
+            <label>Длительность, мин *<input name="durationMin" type="number" step="any" min="0.001" required></label>
+            <label>Посадка<select name="landing"><option value="">Не указана / без посадки</option><option value="true">Успешная</option><option value="false">Неудачная</option></select></label>
+            <label class="wide">Площадка<input name="site" list="sites" maxlength="130"></label><datalist id="sites"></datalist>
+            <label class="wide">Трансляция или запись<input name="watchUrl" placeholder="https://youtu.be/…" maxlength="1500"></label>
+          </div>
+          <details>
+            <summary>Задача и трансляция</summary>
+            <div class="fields">
+              <label>Тип миссии<input name="type" maxlength="100"></label>
+              <label>Цель<input name="target" maxlength="130"></label>
+              <label>Попытка<input name="attempt" type="number" min="1" step="1"></label>
+              <label>Открыть ссылку за минут до старта<input name="showWatchMin" type="number" min="0" step="1" required></label>
+              <label class="wide">Описание<textarea name="desc" rows="4" maxlength="6000"></textarea></label>
+            </div>
+          </details>
+          <details>
+            <summary>Этапы полёта</summary>
+            <p>Время от старта в формате М:СС. H скрывает этап, F отмечает сбой, S — прохождение. Пустое поле оставляет автоматический режим.</p>
+            <div class="fields" id="phases"></div>
+          </details>
+          <details>
+            <summary>Версия ракеты и ступени</summary>
+            <p>Заполните для новой модификации или скопируйте готовый полёт. Единицы измерения указываются вместе с числом.</p>
+            <div id="specs"></div>
+            <label class="check"><input type="checkbox" name="current"> Текущая версия</label>
+          </details>
+          <div class="actions">
+            <button type="submit" class="primary" id="save">Сохранить в журнал</button>
+            <button type="button" id="preview">Предпросмотр ↗</button>
+            <button type="button" id="undo">Отменить правку</button>
+          </div>
+          <p role="alert" id="result"></p>
+        </form>
+        <section class="publish">
+          <h2>Публикация</h2>
+          <p>Скопируйте журнал, откройте файл в GitHub, замените его содержимое и подтвердите коммит. Доступ на запись проверяет GitHub.</p>
+          <div class="actions">
+            <button id="copy">Скопировать журнал</button>
+            <a class="button" href="https://github.com/hi9eS/InSpace/edit/main/flights.js" target="_blank" rel="noopener">Открыть flights.js ↗</a>
+            <button id="download">Скачать файл ↓</button>
+          </div>
+          <p id="export-message" role="status"></p>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
