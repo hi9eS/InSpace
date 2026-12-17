@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>InSpace · Flight Operations</title>
+<meta name="theme-color" content="#070809">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/icon-192.png">
+<script defer src="offline.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Saira:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 :root{
@@ -892,6 +896,8 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
 .compare-table tr.ct-secrow td{background:var(--bg-3);font-family:var(--f-mono);font-size:0.56em;letter-spacing:0.16em;text-transform:uppercase;color:var(--tx-2);padding:11px 18px;}
 .ver-empty{text-align:center;color:var(--tx-3);padding:46px 0;font-family:var(--f-mono);font-size:0.78em;letter-spacing:0.08em;}
 </style>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="explore.css">
 </head>
 <body>
 
@@ -902,41 +908,57 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
 <div class="vignette"></div>
 
 <!-- ═══════ HEADER ═══════ -->
-<header>
-  <div class="hdr-left" id="hdr-left"></div>
+<header id="masthead">
+  <a class="wordmark" href="./" onclick="event.preventDefault();goHome()"><img src="images/inspace.svg" alt="InSpace" width="219" height="34"></a>
   <nav class="nav" id="header-nav"></nav>
-  <div class="hdr-right" id="hdr-right"></div>
-</header>
-
-<!-- ═══════ HERO / MISSION CONTROL ═══════ -->
-<section class="hero" id="hero">
-  <div class="live-ticker hero-ticker" id="hero-ticker" style="display:none"><span class="lt-dot"></span><div class="lt-view"><div class="lt-track" id="hero-ticker-track"></div></div></div>
-  <div class="hero-top">
-    <h1 class="hero-title" data-i="heroTitle">Welcome to InSpace</h1>
-    <p class="hero-sub" data-i="heroSub">Keep an eye out for updates</p>
-    <p class="admin-banner" data-admin="banner"></p>
+  <div class="tools">
+    <button id="find-any" aria-label="Search" aria-keyshortcuts="/" onclick="Routes.go('#search')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l6 6"/></svg></button>
+    <div class="hdr-right" id="hdr-right"></div>
+    <button class="menu-switch" id="show-menu" aria-label="Menu" aria-haspopup="dialog" aria-controls="site-menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 6h22M1 12h22M1 18h22"/></svg>
+    </button>
   </div>
+</header>
+<dialog id="site-menu" aria-label="InSpace">
+  <div class="menu-head"><img src="images/inspace.svg" alt="InSpace" width="140"><button id="hide-menu" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div>
+  <nav id="menu-nav"></nav>
+  <a class="editor-link" href="#stages" data-i="passports">Stage passports</a>
+  <a class="editor-link" href="editor.html" data-i="flightEditor">Flight editor</a>
+  <button class="editor-link" id="install" hidden>Install InSpace</button>
+  <div class="hdr-left" id="hdr-left"></div>
+  <label class="effects"><input type="checkbox" id="sky-effects"><span data-i="skyEffects">Starfield</span></label>
+  <div id="social"></div>
+</dialog>
 
-  <div class="mission-panel cf" id="mission-panel" style="--cfc:rgba(190,195,205,0.3)">
-    <div class="mp-body">
-      <div class="mp-clabel" id="mp-clabel" data-i="nextLaunch">Next launch in</div>
-      <div id="mp-readout"></div>
-      <div class="mp-meta" id="mp-meta" onclick="openSpecFromHero()" title="View vehicle & mission specs"></div>
-      <small class="admin-status" data-admin="status"></small>
-      <div class="ignition-row">
-        <div class="ignition-btn" onclick="watchPrimary()">
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          <span data-i="watchLaunch">Watch Launch</span>
-        </div>
-        <div class="ghost-btn" onclick="openOverlay('manifest')">
-          <svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg>
-          <span data-i="launchSchedule">Launch Schedule</span>
-        </div>
+<main>
+<section class="feature" id="feature" aria-labelledby="feature-name" aria-roledescription="carousel">
+  <div class="feature-photos" aria-hidden="true">
+    <img class="current" src="images/liftoff.webp" fetchpriority="high" alt="">
+  </div>
+  <div class="feature-body">
+    <div aria-live="polite" aria-atomic="true" id="feature-copy">
+      <div class="overline"><span id="feature-kind"></span><span id="feature-serial"></span></div>
+      <h1 id="feature-name"></h1>
+      <div class="facts">
+        <time id="feature-time"></time>
+        <span id="feature-site"></span>
       </div>
     </div>
+    <div id="feature-timer" hidden></div>
+    <p class="admin-banner" data-admin="banner"></p>
+    <div class="feature-actions">
+      <button class="action solid" id="feature-watch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg><span></span></button>
+      <button class="action" id="feature-details"><span data-i="missionDetails">Mission details</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
+    </div>
   </div>
-
-  <div class="hero-band">
+  <button class="down" id="scroll-content" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="m3 8 9 9 9-9"/></svg></button>
+  <div class="slide-controls" id="slides">
+    <span id="slide-number"></span><div class="progress"><div></div></div><span id="slide-total"></span>
+    <button id="slide-prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button id="slide-next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+</section>
+<section class="hero" id="hero">
     <div class="telemetry">
       <div class="tele-head">
         <span class="sec-eyebrow"><span class="bar"></span><span data-i="secStats">Statistics</span></span>
@@ -944,6 +966,34 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
       </div>
       <div class="tele-grid" id="tele-grid"></div>
     </div>
+  <section class="journal">
+    <div class="journal-heading">
+      <h2 data-i="flightLog">Flight log</h2>
+      <button class="text-link" onclick="openOverlay('manifest')"><span data-i="launchSchedule">Launch Schedule</span> <span aria-hidden="true">→</span></button>
+    </div>
+    <div id="recent"></div>
+  </section>
+  <div class="live-ticker hero-ticker" id="hero-ticker" style="display:none"><span class="lt-dot"></span><div class="lt-view"><div class="lt-track" id="hero-ticker-track"></div></div></div>
+  <div class="hero-band">
+  <div class="mission-panel cf" id="mission-panel" style="--cfc:rgba(190,195,205,0.3)">
+    <div class="mp-body">
+      <div class="mp-clabel" id="mp-clabel" data-i="nextLaunch">Next launch in</div>
+      <div id="mp-readout"></div>
+      <div class="mp-meta" id="mp-meta" tabindex="0" role="button" onclick="openSpecFromHero()" title="View vehicle & mission specs"></div>
+      <small class="admin-status" data-admin="status"></small>
+      <div class="ignition-row">
+        <div class="ignition-btn" tabindex="0" role="button" onclick="watchPrimary()">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span data-i="watchLaunch">Watch Launch</span>
+        </div>
+        <div class="ghost-btn" tabindex="0" role="button" onclick="openOverlay('manifest')">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg>
+          <span data-i="launchSchedule">Launch Schedule</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
     <div class="traj-card">
       <div class="traj-head">
         <span class="sec-eyebrow"><span class="bar"></span><span data-i="flightProfile">Flight Profile</span></span>
@@ -956,6 +1006,11 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
     </div>
   </div>
 
+  <div class="hero-top">
+    <h2 class="hero-title" data-i="heroTitle">Welcome to InSpace</h2>
+    <p class="hero-sub" data-i="heroSub">Keep an eye out for updates</p>
+  </div>
+
   <div class="quick-band">
     <div class="tele-head">
       <span class="sec-eyebrow"><span class="bar"></span><span data-i="quickAccess">Quick Access</span></span>
@@ -964,12 +1019,8 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
   </div>
 </section>
 
-<footer>
-  <span class="foot-mark">2026–2331 InSpace</span>
-  <div class="foot-line" data-i="footerNote">This website is for informational purposes only and does not engage in any commercial activity.</div>
-  <div class="foot-update"><span data-i="lastUpdate">Latest Website Update</span>: <span id="foot-update-val"></span></div>
-  <a class="foot-issues social-btn" href="https://github.com/hi9es/InSpace/issues/new?title=&body=%23%23%23+Name%3A%0A%0A%23%23%23+Issue%3A" target="_blank" rel="noopener" aria-label="GitHub Issues" title="GitHub Issues"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"></path><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"></path></svg></a>
-</footer>
+</main>
+
 
 <!-- ═══════ OVERLAY · FLEET ═══════ -->
 <div class="overlay" id="ov-fleet" style="--opc:#4d8dff">
@@ -981,7 +1032,7 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
   </div>
   <div class="op-body">
     <div class="sub-page active" id="fleet-list">
-      <div class="op-hero-title" data-i="ourVehicles">Our Vehicles</div>
+      <div class="journal-heading"><div class="op-hero-title" data-i="ourVehicles">Our Vehicles</div><a class="text-link" href="#stages" data-i="passports">Stage passports</a></div>
       <div class="op-hero-sub" data-i="ourVehiclesSub">Active fleet · Mission ready</div>
       <div class="view-toggle" id="fleet-view-toggle"></div>
       <div id="fleet-grid-wrap"></div>
@@ -1002,14 +1053,15 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
     <span class="op-meta" id="ov-manifest-meta"></span>
   </div>
   <div class="op-body">
-    <div class="op-hero-title" data-i="launchSchedule">Launch Schedule</div>
+    <div class="journal-heading"><div class="op-hero-title" data-i="launchSchedule">Launch Schedule</div><a class="text-link" href="editor.html">＋ <span data-i="flightEditor">Flight editor</span></a></div>
     <div class="op-hero-sub" data-i="launchScheduleSub">Plans · Victories · Defeats</div>
     <div class="sch-forecast" id="sch-forecast"></div>
     <div class="manifest-controls">
       <div class="search-box">
         <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg>
-        <input id="sch-search" type="text" data-i-ph="searchPlaceholder" placeholder="Search missions" oninput="onSearch()">
+        <input id="sch-search" type="text" data-i-ph="searchPlaceholder" placeholder="Search missions" maxlength="120">
       </div>
+      <div id="refine" class="ops"></div>
       <div class="sch-tabs" id="sch-tabs"></div>
     </div>
     <div id="launch-list"></div>
@@ -1058,6 +1110,15 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
     <div class="op-hero-title" data-i="analyticsTitle">Flight Analytics</div>
     <div class="op-hero-sub" data-i="analyticsSub">Programme statistics · Derived from flight log</div>
     <div id="analytics-body"></div>
+    </div>
+</div>
+
+<div class="overlay" id="ov-explore">
+  <div class="op-header">
+    <button class="op-back"><svg viewBox="0 0 12 12"><path d="M7.5 1L3 6l4.5 5"/></svg><span>Back</span></button>
+  </div>
+  <div class="op-body">
+    <div id="explore" class="ops"></div>
   </div>
 </div>
 
@@ -1088,9 +1149,15 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
 </div>
 
 <!-- ═══════ LAUNCH MODAL ═══════ -->
-<div id="modal-bd" onclick="closeLaunchModal(event)">
+<div id="modal-bd" role="region" aria-labelledby="m-name" onclick="closeLaunchModal(event)">
   <div id="modal">
-    <button class="m-close" onclick="closeLaunchModal(null,true)"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+    <nav class="flight-navigation">
+      <button class="m-close" onclick="closeLaunchModal(null,true)"><svg viewBox="0 0 16 16"><path d="M10 2L4 8l6 6"/></svg><span data-i="back">Back</span></button>
+      <button class="to-launches"></button>
+      <span class="counter"></span>
+      <button data-step="-1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+      <button data-step="1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+    </nav>
     <div class="m-colorbar" id="m-colorbar"></div>
     <div class="m-inner">
       <div class="m-status"><div class="m-dot" id="m-dot"></div><span class="m-status-t" id="m-status-t"></span></div>
@@ -1101,31 +1168,50 @@ footer .foot-line{margin-top:6px;color:var(--tx-4);font-size:0.95em;}
       <div class="m-ai" id="m-ai" style="display:none"></div>
       <div class="m-grid" id="m-grid"></div>
       <div class="m-desc" id="m-desc"></div>
+      <div class="m-links"><button class="ghost-btn" onclick="openSpec(window.__openModalLaunch)"><span data-i="specifications">Specifications</span> ↗</button><button class="ghost-btn family-link"></button></div>
       <div class="m-watch" id="m-watch" style="display:none"><a class="ignition-btn" id="m-watch-link" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span data-i="watchLaunch">Watch Launch</span></a></div>
     </div>
   </div>
 </div>
 
 <!-- ═══════ LAUNCH SPEC PREVIEW ═══════ -->
-<div id="spec-bd" onclick="closeSpec(event)">
+<div id="spec-bd" role="region" aria-labelledby="spec-name" onclick="closeSpec(event)">
   <div id="spec-panel">
-    <button class="m-close" onclick="closeSpec(null,true)"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+    <nav class="flight-navigation">
+      <button class="m-close" onclick="closeSpec(null,true)"><svg viewBox="0 0 16 16"><path d="M10 2L4 8l6 6"/></svg><span data-i="back">Back</span></button>
+      <button class="to-launches"></button>
+      <span class="counter"></span>
+      <button data-step="-1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+      <button data-step="1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+    </nav>
     <div class="spec-bar" id="spec-bar"></div>
     <div class="spec-inner">
-      <div class="spec-eyebrow" id="spec-eyebrow"></div>
+      <div class="spec-lead"><div><div class="spec-eyebrow" id="spec-eyebrow"></div>
       <div class="spec-name" id="spec-name"></div>
       <div class="spec-class" id="spec-class"></div>
+      <div class="spec-nav" id="spec-nav"></div></div><img class="spec-illustration" src="images/vehicle.svg" alt=""></div>
       <div class="spec-sec" id="spec-vsec"></div>
       <div class="spec-grid" id="spec-grid"></div>
       <div class="spec-sec" id="spec-msec"></div>
       <div class="spec-grid" id="spec-mgrid"></div>
-      <div class="spec-nav" id="spec-nav"></div>
+      <details class="spec-stages" hidden><summary data-i="stages">Stages</summary><div id="spec-stages"></div></details>
+      <div id="part-links" class="ops"></div>
     </div>
   </div>
 </div>
 
 <div id="toasts"></div>
 
+<footer>
+  <a class="editor-link" href="editor.html" data-i="flightEditor">Flight editor</a>
+  <span class="foot-mark">2026–2331 InSpace</span>
+  <div class="foot-line" data-i="footerNote">This website is for informational purposes only and does not engage in any commercial activity.</div>
+  <div class="foot-update"><span data-i="lastUpdate">Latest Website Update</span>: <span id="foot-update-val"></span></div>
+  <a class="foot-issues social-btn" href="https://github.com/hi9es/InSpace/issues/new?title=&body=%23%23%23+Name%3A%0A%0A%23%23%23+Issue%3A" target="_blank" rel="noopener" aria-label="GitHub Issues" title="GitHub Issues"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"></path><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"></path></svg></a>
+</footer>
+<script src="flights.js"></script>
+<script src="flight-log.js"></script>
+<script src="operations.js"></script>
 <script>
 /* ════════════════════════════════════════════════════════════
    InSpace · Flight Operations  —  application layer
@@ -1391,7 +1477,7 @@ const LANG_LABELS={en:'English (US)',es:'Spanish',de:'German',fr:'French',ru:'Ru
 
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-let currentLang=lsGet('inspace_lang')||'en';
+let currentLang=Object.hasOwn(LANG_NAMES,lsGet('inspace_lang'))?lsGet('inspace_lang'):'en';
 function t(key){return(TRANSLATIONS[currentLang]||TRANSLATIONS.en)[key]||TRANSLATIONS.en[key]||key;}
 function applyLang(){
   document.querySelectorAll('[data-i]').forEach(el=>{
@@ -1407,18 +1493,21 @@ function applyLang(){
 }
 function setLang(code){
   currentLang=code;lsSet('inspace_lang',code);applyLang();
+  Explore.translate();
   rebuildNav();rebuildStats();rebuildDaysSince();rebuildHeroQuick();renderLiveTicker();
   rebuildScheduleTabs();renderScheduleRows();renderForecast();
   if(document.getElementById('ov-fleet').classList.contains('active')){renderFleet();}
   if(document.getElementById('ov-analytics').classList.contains('active')){renderAnalytics();}
   if(document.getElementById('ov-news').classList.contains('active')){renderNews(true);}
   syncCountdownLabels();
+  window.refreshFeature?.();
+  if(location.hash)Routes.display();
   playSound('lang');
 }
 
 /* ─────────── CONFIG + SOUND (preserved) ─────────── */
 const showClock=true;
-let enableSounds=(lsGet('inspace-sound')!=='off');
+let enableSounds=(lsGet('inspace-sound')==='on');
 const sounds={
   nav:{volume:0.13,freq:520,freq2:680,duration:0.07,type:'sine',envelope:'click'},
   back:{volume:0.11,freq:380,freq2:260,duration:0.07,type:'sine',envelope:'click'},
@@ -1481,12 +1570,14 @@ function createStars(container,count){
     container.appendChild(s);
   }
 }
-createStars(document.getElementById('starfield'),130);
+const skyEnabled=lsGet('inspace-sky')==='on';
+if(skyEnabled){document.body.classList.add('sky');createStars(document.getElementById('starfield'),130);}
 const overlayStarsCreated={};
-function ensureOverlayStars(el,count=70){if(!el||el.dataset.filled)return;createStars(el,count);el.dataset.filled='1';}
+function ensureOverlayStars(el,count=70){if(!skyEnabled||!el||el.dataset.filled)return;createStars(el,count);el.dataset.filled='1';}
 
 /* ─────────── PARALLAX ─────────── */
 (function(){
+  if(!skyEnabled)return;
   const factors=[0.004,0.010,0.020];let scrollY=0,rafId=null,tMX=0,tMY=0,cMX=0,cMY=0;
   const sfStars=()=>document.getElementById('starfield').querySelectorAll('.star');
   function sch(){if(!rafId)rafId=requestAnimationFrame(upd);}
@@ -1501,6 +1592,7 @@ function ensureOverlayStars(el,count=70){if(!el||el.dataset.filled)return;create
 
 /* ─────────── FLYBY ─────────── */
 (function(){
+  if(!skyEnabled)return;
   const canvas=document.getElementById('flyby-canvas'),ctx=canvas.getContext('2d');let W,H;
   function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
   resize();window.addEventListener('resize',resize);
@@ -1601,7 +1693,7 @@ function effectiveStatus(l){
 
 /* ─────────── NAV + HEADER RIGHT ─────────── */
 function rebuildNav(){
-  const nav=document.getElementById('header-nav');nav.innerHTML='';
+  const nav=document.getElementById('header-nav'),menu=document.getElementById('menu-nav');nav.replaceChildren();menu.replaceChildren();
   const items=[
     {key:'navHome',c:'var(--tx-3)',a:()=>goHome()},
     {key:'navVehicles',c:'#4d8dff',a:()=>openOverlay('fleet')},
@@ -1612,7 +1704,11 @@ function rebuildNav(){
   ];
   items.forEach(it=>{
     const b=document.createElement('button');b.className='nav-btn';b.style.setProperty('--ndc',it.c);
-    b.innerHTML=`<span class="nd"></span><span class="txt">${t(it.key)}</span>`;b.onclick=it.a;nav.appendChild(b);
+    b.innerHTML=`<span class="nd"></span><span class="txt">${t(it.key)}</span>`;b.onclick=it.a;
+    if(!['navHome','navGame'].includes(it.key))nav.appendChild(b);
+    const link=b.cloneNode(true);
+    link.onclick=it.a;
+    menu.append(link);
   });
 }
 
@@ -1672,7 +1768,7 @@ const LIVE_TICKER={
   speedSec:38,
   refreshSec:60
 };
-const LAST_UPDATE_MANUAL="Jun 10 '26";
+const LAST_UPDATE_MANUAL="Dec 17 '26";
 function lastUpdateStr(){
   if(LAST_UPDATE_MODE==='auto'){const now=Date.now();const dated=launches.filter(l=>l.dateObj);const past=dated.filter(l=>l.dateObj.getTime()<=now);const pool=past.length?past:dated;const n=pool.length?pool.reduce((m,l)=>l.dateObj>m?l.dateObj:m,pool[0].dateObj):new Date();return n.toLocaleDateString('en-US',{month:'short',day:'numeric'})+" '"+String(n.getFullYear()).slice(2);}
   return LAST_UPDATE_MANUAL;
@@ -1684,7 +1780,7 @@ function lastUpdateStr(){
    scheduled automatically and re-checked periodically. State persists locally.
 ───────────────────────────────────────────────────────────────────────────── */
 const NOTIFY_ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0a0c10"/><circle cx="32" cy="32" r="14" fill="none" stroke="#4d8dff" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#4d8dff"/></svg>');
-let __notifyOn=(lsGet('inspace-notify')==='on');
+let __notifyOn=!FlightLog.preview&&(lsGet('inspace-notify')==='on');
 let __notifyTimers=[];
 let __notifyReArm=null;
 function notifySupported(){return typeof window!=='undefined' && 'Notification' in window;}
@@ -1840,7 +1936,7 @@ function downloadBlob(filename,text,mime){
     setTimeout(()=>{try{document.body.removeChild(a);URL.revokeObjectURL(url);}catch(_){}} ,0);
   }catch(_){}
 }
-function csvCell(v){v=(v==null?'':String(v));return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function csvCell(v){v=(v==null?'':String(v));if(/^[=+@\-\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function watchLink(l){
   if(!l||!l.watchUrl)return '';
   try{const id=(typeof ytVideoId==='function')?ytVideoId(l.watchUrl):'';if(id)return 'https://youtu.be/'+id;}catch(_){}
@@ -2048,205 +2144,15 @@ function buildHeaderRight(){
   });
   lp.appendChild(lb);lp.appendChild(dd);wrap.appendChild(lp);
   document.addEventListener('click',()=>lp.classList.remove('open'));
-  socialButtons.forEach(btn=>{if(!btn.visible)return;const a=document.createElement('a');a.className='social-btn';a.href=btn.url;a.target='_blank';a.title=btn.label;a.innerHTML=btn.svg;wrap.appendChild(a);});
+  socialButtons.forEach(btn=>{if(!btn.visible)return;const a=document.createElement('a');a.className='social-btn';a.href=btn.url;a.target='_blank';a.title=btn.label;a.innerHTML=btn.svg;document.getElementById("social").appendChild(a);});
 }
 
 /* ════════════════════════════════════════════════════════════
    DATA · LAUNCHES (preserved)
 ════════════════════════════════════════════════════════════ */
-/* ════════ LAUNCH SCHEDULE — add / edit launches here ════════
-   Per-launch fields:
-   • rocket / vehicle : display name        • status : 'Success' | 'RUD' | 'SCRUB' | 'Cancelled' | 'Planned' | 'Static Burn'
-   •  'Static Burn' = a held-down static fire test. Behaves EXACTLY like 'Planned' (countdown, watch link, schedule tab,
-       auto-LIVE during its window) but never counts as a flight/landing and is excluded from a version's First Flight.
-   • date : 'YYYY-MM-DD HH:MM' (local)       • nameId : vehicle key — matches a vehicles[] id, OR a brand-new key (it auto-appears across Flight Analytics)
-   • site / target / type / desc : optional  • durationMin : mission length in minutes (drives countdown + end time)
-   • watchUrl : per-launch stream/recording. Paste ANY of: a normal watch link (youtube.com/watch?v=ID),
-       a youtu.be/ID link, an embed link (youtube.com/embed/ID), OR the whole YouTube "Embed" <iframe …> code.
-       '' = no player. When set → an embedded player + a "Watch live/record on YouTube" button appear in the modal.
-       Example: watchUrl:'<iframe width="560" height="315" src="https://www.youtube.com/embed/LJwvYCgvUL0" ...></iframe>'
-       or simply  watchUrl:'https://www.youtube.com/embed/LJwvYCgvUL0'
-   • landing : true = successful touchdown (suicide-burn / vertical landing) · false = landing failed · null = no landing attempt
-       (drives the "Successful Landings" stat and the Landings pie in Flight Analytics — set it per launch as you like)
-   • showWatchMin : reveal the live link on the schedule row this many minutes before T-0
-   • phases : 7-STAGE MISSION PROFILE (liftoff is always launch time). Keys: maxq / cutoff / sep / boostback / entry / land
-        "M:SS" = time after liftoff (e.g. "2:38") → node auto-lights at that moment · number = minutes (old format) ·
-        true = force the node done · omit a key (or whole phases) = auto (a finished Success shows all done).
-        During a LIVE mission (status:'Planned', in progress) the bar is hidden and "available after broadcast" is shown.
-   ════════════════════════════════════════════════════════════ */
-const launches=[
-  {
-    rocket:'SunPower One SN5 (V2.2)', vehicle:'SunPower One SN5 (V2.2)', nameId:'sunpower',
-    date:'2026-03-07 14:00', status:'Cancelled', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'', showWatchMin:30, landing:null, attempt:'',
-    versionSpecs:{label:'SN5 (V2.2)', height:'—', mass:'—', deltaV:'—', twr:'—', firstFlight:'—',
-      s1:{engines:'—', thrust:'—', burn:'—', prop:'—', recovery:'—', reusable:'—'},
-      s2:{engines:'—', thrust:'—', burn:'—', prop:'—', recovery:'—', reusable:'—'}}
-  },
-  {
-    rocket:'SunPower One SN3 (V2.2)', vehicle:'SunPower One SN3 (V2.2)', nameId:'sunpower',
-    date:'2026-03-03 17:00', status:'Cancelled', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'', showWatchMin:30, landing:null, attempt:'',
-    versionSpecs:{label:'SN3 (V2.2)', height:'—', mass:'—', deltaV:'—', twr:'—', firstFlight:'—',
-      s1:{engines:'—', thrust:'—', burn:'—', prop:'—', recovery:'—', reusable:'—'},
-      s2:{engines:'—', thrust:'—', burn:'—', prop:'—', recovery:'—', reusable:'—'}}
-  },
-  {
-    rocket:'SunOrbit One SN2 (V2.2)', vehicle:'SunOrbit One SN2 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-02 23:00', status:'Cancelled', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'', showWatchMin:30, landing:null, attempt:'',
-    versionSpecs:{label:'SN2 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'—',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN68 (V8.0)', vehicle:'SunOrbit One SN68 (V8.0)', nameId:'sunorbit',
-    date:'2026-09-08 19:00', status:'Success', durationMin:2.0,
-    site:'Vandenberg (RSS)', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=stIzKadNVb4', showWatchMin:120, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:55"},
-    versionSpecs:{label:'SN68 (V8.0)', current:true, height:'214m', mass:'2820 t', deltaV:'43.6 km/s', twr:'7.69×', firstFlight:'Jul 2026',
-      s1:{engines:'36', thrust:'213,000 kN', burn:'5.4 min', prop:'2,050 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'12', thrust:'171,000 kN', burn:'15.0 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN57 (V5.0)', vehicle:'SunOrbit One SN57 (V5.0)', nameId:'sunorbit',
-    date:'2026-07-24 21:00', status:'Success', durationMin:1.9,
-    site:'Vandenberg (RSS)', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=thu0Xxju_oE', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:40"},
-    versionSpecs:{label:'SN57 (V5.0)', current:true, height:'209m', mass:'3280 t', deltaV:'78.1 km/s', twr:'9.98×', firstFlight:'Jul 2026',
-      s1:{engines:'38', thrust:'322,000 kN', burn:'25.4 min', prop:'2,440 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'91', thrust:'171,000 kN', burn:'1.9 min', prop:'2,350 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN57 (V5.0)', vehicle:'SunOrbit One SN57 (V5.0)', nameId:'sunorbit',
-    date:'2026-07-03 21:00', status:'Success', durationMin:1.1,
-    site:'Vandenberg (RSS)', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=e1fznQv2AEQ', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:00"},
-    versionSpecs:{label:'SN57 (V5.0)', current:true, height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Jul 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunPower One SN1 (V2.2)', vehicle:'SunPower One SN1 (V2.2)', nameId:'sunpower',
-    date:'2026-03-01 14:00', status:'Cancelled', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'', showWatchMin:30, landing:null, attempt:'',
-    versionSpecs:{label:'SN1 (V2.2)', height:'—', mass:'—', deltaV:'—', twr:'—', firstFlight:'—',
-      s1:{engines:'—', thrust:'—', burn:'—', prop:'—', recovery:'—', reusable:'—'},
-      s2:{engines:'—', thrust:'—', burn:'—', prop:'—', recovery:'—', reusable:'—'}}
-  },
-  {
-    rocket:'SunOrbit One SN51 (V2.4)', vehicle:'SunOrbit One SN51 (V2.4)', nameId:'sunorbit',
-    date:'2026-05-01 05:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=LJwvYCgvUL0', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"3:25"},
-    versionSpecs:{label:'SN51 (V2.4)', height:'205m', mass:'3360 t', deltaV:'79.4 km/s', twr:'14.67×', firstFlight:'May 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN49 (V2.2)', vehicle:'SunOrbit One SN49 (V2.2)', nameId:'sunorbit',
-    date:'2026-04-16 20:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=eeCeayunxTQ', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:10"},
-    versionSpecs:{label:'SN49 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Apr 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN48 (V2.2)', vehicle:'SunOrbit One SN48 (V2.2)', nameId:'sunorbit',
-    date:'2026-04-13 15:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=ziUfpxiQDr8', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"0:50"},
-    versionSpecs:{label:'SN48 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Apr 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN10 (V2.2)', vehicle:'SunOrbit One SN10 (V2.2)', nameId:'sunorbit',
-    date:'2026-04-02 00:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=owEnhXMpteg', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:49"},
-    versionSpecs:{label:'SN10 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Apr 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN9 (V2.2)', vehicle:'SunOrbit One SN9 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-29 07:30', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=aUHgTNAcYUk', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:27"},
-    versionSpecs:{label:'SN9 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Mar 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN8 (V2.2)', vehicle:'SunOrbit One SN8 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-29 03:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=qKE7VkezfEQ', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:22"},
-    versionSpecs:{label:'SN8 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Mar 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN7 (V2.2)', vehicle:'SunOrbit One SN7 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-21 16:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=pKEioBiCdww', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"4:10"},
-    versionSpecs:{label:'SN7 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Mar 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN7 (V2.2)', vehicle:'SunOrbit One SN7 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-19 14:30', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=Mi7JRTVNzAs', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:35"},
-    versionSpecs:{label:'SN7 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Mar 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN6 (V2.2)', vehicle:'SunOrbit One SN6 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-11 13:45', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=LeixKcmVWws', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"H",land:"1:05"},
-    versionSpecs:{label:'SN6 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Mar 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  },
-  {
-    rocket:'SunOrbit One SN4 (V2.2)', vehicle:'SunOrbit One SN4 (V2.2)', nameId:'sunorbit',
-    date:'2026-03-06 11:00', status:'Success', durationMin:3,
-    site:'', target:'', type:'', desc:'',
-    watchUrl:'https://www.youtube.com/watch?v=nTobGdyWFNU', showWatchMin:30, landing:true, attempt:'',
-    phases:{sep:"0:20",land:"1:35"},
-    versionSpecs:{label:'SN4 (V2.2)', height:'205m', mass:'3370 t', deltaV:'79.1 km/s', twr:'14.64×', firstFlight:'Mar 2026',
-      s1:{engines:'42', thrust:'484,000 kN', burn:'33.8 min', prop:'2,560 t', recovery:'Vertical landing', reusable:'Yes'},
-      s2:{engines:'90', thrust:'120,000 kN', burn:'1.6 min', prop:'2,330 t', recovery:'Vertical landing', reusable:'Yes'}}
-  }
-]
-launches.forEach(l=>{
-  const[d,tm]=l.date.split(' ');const[year,month,day]=d.split('-').map(Number);const[hour,minute]=tm.split(':').map(Number);
-  l.dateObj=new Date(Date.UTC(year,month-1,day,hour-5,minute));
-  l.endObj=new Date(l.dateObj.getTime()+l.durationMin*60*1000);
-});
+
+/* Edit the schedule in editor.html. Flight times are always entered at UTC+05. */
+const launches=FlightLog.forPage(flightRecords).map(FlightLog.withDates);
 /* sequence number: earliest launch overall = #1, most recent = highest (chronological flight number) */
 launches.slice().sort((a,b)=>a.dateObj-b.dateObj).forEach((l,i)=>{l.seq=i+1;});
 function launchCountFor(nameId){return launches.filter(l=>l.nameId===nameId&&OUTCOME_LAUNCHED[l.status]===true).length;} /* flights = anything that flew (Success/RUD); excludes Cancelled & Planned */
@@ -2610,7 +2516,7 @@ function renderFleet(){
     wrap.innerHTML=`<div class="fleet-rows">${vehicles.map((v,i)=>{
       const p=statPillFor(v);
       const cells=[{l:t('specHeight'),v:vehSpec(v,'Height','height')},{l:t('specMass'),v:vehSpec(v,'Mass','mass')},{l:'Delta-V',v:vehSpec(v,'Delta-V','deltaV')},{l:'TWR',v:vehSpec(v,'TWR','twr')}];
-      return `<div class="veh-row" style="--vc:${v.color};animation-delay:${(i*0.06).toFixed(2)}s" onclick="playSound('details');showVehicleDetail('${v.id}')">
+      return `<div class="veh-row" role="button" tabindex="0" style="--vc:${v.color};animation-delay:${(i*0.06).toFixed(2)}s" onclick="playSound('details');showVehicleDetail('${v.id}')">
         <span class="vr-stripe"></span>
         <div class="vr-id"><span class="vr-class">${v.class}</span><span class="vr-name">${v.name}</span></div>
         <div class="vr-specs">${cells.map(c=>`<div class="vr-spec"><span class="vr-spec-l">${c.l}</span><span class="vr-spec-v">${c.v}</span></div>`).join('')}</div>
@@ -2634,12 +2540,12 @@ function renderFleet(){
   if(fleetView==='versions'){const _n=versionsForFamily(versionsFamily).length;document.getElementById('ov-fleet-meta').textContent=_n+' '+t('versionsCount');}
   else document.getElementById('ov-fleet-meta').textContent=`${vehicles.length} ${t('vehicles')}`;
 }
-function setFleetView(v){if(v===fleetView)return;fleetView=v;playSound('tab');renderFleet();}
+function setFleetView(v){if(!Routes.rendering)return Routes.go(v==='grid'?'#vehicles':'#vehicles/'+v);if(v===fleetView)return;fleetView=v;playSound('tab');renderFleet();}
 
 /* ─────────── FLEET · Versions compare (pick a family, then up to 3 SN/versions) ─────────── */
 let versionsFamily=null,versionsPick=[0,1,null];
 function familyList(){
-  return Object.keys(VEHICLE_VERSIONS).map(id=>{const v=vehicles.find(x=>x.id===id);return{id,name:(v&&v.name)||id,color:(v&&v.color)||'#5b8def'};}).filter(f=>(VEHICLE_VERSIONS[f.id]||[]).length>0);
+  return vehList().filter(v=>(VEHICLE_VERSIONS[v.id]||[]).length||launches.some(l=>l.nameId===v.id&&l.versionSpecs));
 }
 /* Additional craft VERSIONS not (yet) tied to a launch — design iterations shown in the Versions comparison
    ONLY. They never appear in the schedule and never change Compare/Grid (those reflect the latest flown/
@@ -2669,16 +2575,17 @@ function versionsForFamily(nameId){
      that actually flew — status NOT 'Planned' and NOT 'Cancelled'. A version whose every
      launch is Planned and/or Cancelled gets firstFlight '—'. The version's other specs come
      from the first launch entry carrying that label (edit them in launches[].versionSpecs). */
-  const groups={},order=[];
+  const groups=Object.create(null),order=[];
   launches.filter(l=>l.nameId===nameId&&l.versionSpecs).forEach(l=>{
-    const vs=l.versionSpecs,lab=vs.label;
-    if(!groups[lab]){groups[lab]={spec:vs,months:[]};order.push(lab);}
-    if(l.status!=='Planned'&&l.status!=='Cancelled'&&l.status!=='Static Burn'&&l.date){
+    const vs=l.versionSpecs,lab=JSON.stringify([vs.label,l.versionId]);
+    if(!groups[lab]){groups[lab]={spec:vs,version:l.versionId,months:[]};order.push(lab);}
+    if(OUTCOME_LAUNCHED[l.status]&&l.date){
       const p=l.date.split(' ')[0].split('-');groups[lab].months.push((+p[0])*12+(+p[1]));  /* year*12+month, comparable */
     }
   });
   let out=order.map(lab=>{
     const g=groups[lab],vs=Object.assign({},g.spec);   /* clone — never mutate launches[].versionSpecs */
+    if(order.some(other=>other!==lab&&groups[other].spec.label===vs.label))vs.label+=' / '+g.version;
     if(g.months.length){const e=Math.min.apply(null,g.months);vs.firstFlight=MON[((e-1)%12)]+' '+Math.floor((e-1)/12);}
     else vs.firstFlight='—';
     return vs;
@@ -2707,13 +2614,14 @@ function versionsForFamily(nameId){
 }
 function ensureVersionsInit(){
   const fl=familyList();
-  if(versionsFamily===null||!VEHICLE_VERSIONS[versionsFamily]){
+  if(!fl.some(v=>v.id===versionsFamily)){
     versionsFamily=fl.length?fl[0].id:null;
     const arr=versionsForFamily(versionsFamily);
     versionsPick=[arr.length>0?0:null,arr.length>1?1:null,null];
   }
 }
 function setVersionsFamily(id){
+  if(!Routes.rendering)return Routes.go('#vehicles/versions/'+id);
   if(id===versionsFamily)return;
   versionsFamily=id;
   const arr=versionsForFamily(id);
@@ -2787,10 +2695,11 @@ if(!window.__vdKeyBound){window.__vdKeyBound=true;document.addEventListener('key
 });}
 
 function showVehicleDetail(id){
+  if(!Routes.rendering)return Routes.go('#vehicles/'+id);
   const v=vehicles.find(x=>x.id===id);if(!v)return;playSound('modal');
   const imgHTML=vdImgHTML(v);
-  const specsHTML=v.specs.map(s=>`<div class="vd-spec"><div class="vd-spec-l">${s.lbl}</div><div class="vd-spec-v">${s.val}</div></div>`).join('');
-  const stagesHTML=v.stages.map(st=>`<div class="vd-stage"><div class="vd-stage-t">${st.title}</div><div class="vd-stage-rows">${st.rows.map(r=>`<div class="vd-sr"><div class="vd-sr-k">${r.key}</div><div class="vd-sr-v">${r.val}</div></div>`).join('')}</div></div>`).join('');
+  const specsHTML=v.specs.map(s=>`<div class="vd-spec"><div class="vd-spec-l">${specLabel(s.lbl)}</div><div class="vd-spec-v">${s.val}</div></div>`).join('');
+  const stagesHTML=v.stages.map(st=>`<div class="vd-stage"><div class="vd-stage-t">${specLabel(st.title)}</div><div class="vd-stage-rows">${st.rows.map(r=>`<div class="vd-sr"><div class="vd-sr-k">${specLabel(r.key)}</div><div class="vd-sr-v">${r.val}</div></div>`).join('')}</div></div>`).join('');
   const descHTML=(v.description&&v.description.trim())?v.description:`<span style="color:var(--tx-3)">${t('contentPending')}</span>`;
   const upd=(v.dataUpdated&&String(v.dataUpdated).trim())?`<div class="vd-updated"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>${t('dataUpdated')}: <b>${escAttr(v.dataUpdated)}</b></div>`:'';
   document.getElementById('fleet-detail-body').innerHTML=`<div class="op-hero-title" style="color:${v.color}">${v.name}</div><div class="op-hero-sub">${v.class}</div>${upd}<div class="vd-img">${imgHTML}</div><div class="op-section">${t('specifications')}</div><div class="vd-specs">${specsHTML}</div><div class="op-section">${t('stages')}</div><div class="vd-stages">${stagesHTML}</div><div class="op-section">${t('overview')}</div><div class="vd-desc">${descHTML}</div>`;
@@ -2800,6 +2709,7 @@ function showVehicleDetail(id){
   document.getElementById('ov-fleet').scrollTop=0;
 }
 function showVehicleList(){
+  if(!Routes.rendering)return Routes.go('#vehicles');
   playSound('back');
   document.getElementById('fleet-detail').classList.remove('active');
   document.getElementById('fleet-list').classList.add('active');
@@ -2931,7 +2841,7 @@ function rebuildHeroQuick(){
   ];
   document.getElementById('quick-grid').innerHTML='';
   items.forEach(it=>{
-    const c=document.createElement('div');c.className='quick-tile';c.style.setProperty('--qc',it.color);
+    const c=document.createElement('button');c.className='quick-tile';c.style.setProperty('--qc',it.color);
     c.innerHTML=`<div class="q-ico">${it.icon}</div><div class="q-txt"><div class="q-title">${t(it.key)}</div><div class="q-sub">${t(it.sub)}</div></div><span class="q-arr">&#8599;</span>`;
     c.onclick=()=>{playSound('quick');it.a();};
     document.getElementById('quick-grid').appendChild(c);
@@ -2977,7 +2887,7 @@ function ytVideoId(url){
 }
 function watchPrimary(){
   playSound('details');
-  const planned=launches.filter(l=>isUpcomingStatus(l.status)&&l.watchUrl).sort((a,b)=>a.dateObj-b.dateObj)[0];
+  const planned=launches.filter(l=>isUpcomingStatus(l.status)&&l.endObj>Date.now()&&FlightLog.watchable(l)).sort((a,b)=>a.dateObj-b.dateObj)[0];
   const rec=launches.filter(l=>OUTCOME_LAUNCHED[l.status]===true&&l.watchUrl).sort((a,b)=>b.dateObj-a.dateObj)[0];
   const target=planned||rec;
   if(target){openLaunchModal(launches.indexOf(target));}      /* open the in-modal player panel (live or recording) */
@@ -3162,13 +3072,14 @@ function renderNews(reset){
     cont.innerHTML=`<div style="text-align:center;color:var(--tx-3);padding:46px 0;font-family:var(--f-mono);font-size:0.8em;letter-spacing:0.06em">${allRockets.length===0?t('contentPending'):t('noLaunches')}</div>`;
     more.style.display='none';document.getElementById('ov-news-meta').textContent=allRockets.length+' '+t('newsEntries');return;
   }
-  cont.innerHTML=list.slice(0,newsShown).map(n=>{const i=allRockets.indexOf(n);return `<div class="log-row" onclick="playSound('news');showNewsDetail(${i})"><div class="log-row-main"><div class="log-row-title">${n.name}</div><div class="log-row-prev">${n.description||''}</div></div><div class="log-row-side"><span class="log-row-date">${n.date||''}</span><span class="log-row-read">${t('details')} <span>&#8599;</span></span></div></div>`;}).join('');
+  cont.innerHTML=list.slice(0,newsShown).map(n=>{const i=allRockets.indexOf(n);return `<div class="log-row" role="button" tabindex="0" onclick="playSound('news');showNewsDetail(${i})"><div class="log-row-main"><div class="log-row-title">${n.name}</div><div class="log-row-prev">${n.description||''}</div></div><div class="log-row-side"><span class="log-row-date">${n.date||''}</span><span class="log-row-read">${t('details')} <span>&#8599;</span></span></div></div>`;}).join('');
   more.style.display=newsShown<list.length?'flex':'none';
   document.getElementById('ov-news-meta').textContent=allRockets.length+' '+t('newsEntries');
 }
 function onNewsSearch(){newsQuery=(document.getElementById('news-search').value||'').trim().toLowerCase();renderNews(true);}
 function loadMore(){playSound('details');renderNews(false);}
 function showNewsDetail(i){
+  if(!Routes.rendering)return Routes.go('#news/'+Routes.articleId(allRockets[i]));
   const n=allRockets[i];if(!n)return;playSound('details');
   const term=escAttr(giscusTerm(n));
   document.getElementById('log-detail-body').innerHTML=`<div class="op-hero-title">${n.name}</div><div class="log-detail-date">${n.date||''}</div><div class="log-detail-div"></div><div class="log-detail-text">${n.detail||n.description||''}</div><div class="news-react detail" data-term="${term}"></div>`;
@@ -3179,6 +3090,7 @@ function showNewsDetail(i){
   document.getElementById('ov-news').scrollTop=0;
 }
 function showNewsList(){
+  if(!Routes.rendering)return Routes.go('#news');
   playSound('back');
   document.getElementById('log-detail').classList.remove('active');
   document.getElementById('log-list').classList.add('active');
@@ -3197,8 +3109,8 @@ function showNewsList(){
   const pad=n=>String(Math.max(0,n)).padStart(2,'0');
   const findNext=()=>launches.filter(l=>isUpcomingStatus(l.status)&&l.endObj.getTime()>Date.now()).sort((a,b)=>a.dateObj-b.dateObj)[0]||null;
   const setDot=c=>{if(dot)dot.className='dot '+c;};
-  const fmtDate=l=>l.dateObj.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-  function metaCells(cells){meta.innerHTML=cells.map(c=>`<div class="mp-mc"><div class="mp-mc-l">${c.l}</div><div class="mp-mc-v">${c.v}</div></div>`).join('');}
+  const fmtDate=l=>l.dateObj.toLocaleDateString(currentLang,{month:'short',day:'numeric',year:'numeric'});
+  function metaCells(cells){const signature=JSON.stringify(cells);if(signature===meta.dataset.content)return;meta.dataset.content=signature;meta.innerHTML=cells.map(c=>`<div class="mp-mc"><div class="mp-mc-l">${c.l}</div><div class="mp-mc-v">${c.v}</div></div>`).join('');}
   function buildCount(){readout.innerHTML=`<div id="cd-timer"><div class="cd-unit" id="cd-days-u"><div class="cd-num" id="cd-d">00</div><div class="cd-lbl">Days</div></div><div class="cd-sep" id="cd-days-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-h">00</div><div class="cd-lbl">Hrs</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-m">00</div><div class="cd-lbl">Min</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-s">00</div><div class="cd-lbl">Sec</div></div></div>`;}
   function buildLive(){readout.innerHTML=`<div id="cd-timer"><div class="cd-unit"><div class="cd-num" id="cd-h">00</div><div class="cd-lbl">Hrs</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-m">00</div><div class="cd-lbl">Min</div></div><div class="cd-sep">:</div><div class="cd-unit"><div class="cd-num" id="cd-s">00</div><div class="cd-lbl">Sec</div></div></div>`;}
   function buildStandby(){readout.innerHTML=`<div class="standby-readout"><div class="sr-big">${t('standby')}</div><div class="sr-line" id="sr-line"></div></div>`;}
@@ -3231,7 +3143,7 @@ function showNewsList(){
       return;
     }
     /* STANDBY */
-    if(mode!=='standby'){mode='standby';buildStandby();}
+    if(mode!=='standby'||readout.querySelector('.sr-big')?.textContent!==t('standby')){mode='standby';buildStandby();}
     setDot('mp-ndot-standby');
     const lc=lastCompleted();
     clabel.style.display='';clabel.textContent=t('missionStatus');clabel.classList.remove('amber');
@@ -3253,56 +3165,58 @@ function showNewsList(){
 ════════════════════════════════════════════════════════════ */
 const SCHED_TABS=[
   {id:'all',status:null,color:'rgba(190,195,205,0.55)',label:()=>t('schedAll')},
+  {id:'live',status:'__LIVE__',color:'#ff654b',label:()=>t('statusLive')},
   {id:'planned',status:'Planned',color:'#cfd3da',label:()=>t('schedPlanned')},
   {id:'static-burn',status:'Static Burn',color:'#ff8c42',label:()=>t('schedStaticBurn')},
-].concat(OUTCOMES.filter(o=>o.key!=='SCRUB').map(o=>({   /* SCRUB stays a valid status, just not a visible filter tab */
+].concat(OUTCOMES.map(o=>({
   id:o.key.toLowerCase().replace(/[^a-z0-9]+/g,'-'),
   status:o.key,color:o.color,
   label:()=> o.key==='Success'?t('schedSuccess'):(o.key==='Cancelled'?t('schedCanceled'):o.key)
 })));
-let currentSchedTab='all',schedQuery='',schedShown=0;const SCHED_PAGE_SIZE=10;
-function tabCount(status){if(status==='__LIVE__')return launches.filter(l=>effectiveStatus(l)==='LIVE').length;return status?launches.filter(l=>l.status===status).length:launches.length;}
+let currentSchedTab='all',schedShown=0;const SCHED_PAGE_SIZE=10;
+function tabCount(status){
+  const pool=window.Explore?Explore.filtered(launches):launches;
+  return status?pool.filter(l=>status==='__LIVE__'?effectiveStatus(l)==='LIVE':l.status===status).length:pool.length;
+}
 function rebuildScheduleTabs(){
   document.getElementById('sch-tabs').innerHTML=SCHED_TABS.map(tb=>
     `<button class="sch-tab${tb.id===currentSchedTab?' active':''}" style="--td:${tb.color}" onclick="setSchedTab('${tb.id}')"><span class="td"></span>${tb.label()} <span class="cnt">${tabCount(tb.status)}</span></button>`).join('');
 }
-function setSchedTab(id){if(id===currentSchedTab)return;currentSchedTab=id;playSound('tab');rebuildScheduleTabs();renderScheduleRows(true);}
+function setSchedTab(id){Routes.go(Explore.scheduleHash(id));}
 function schedFiltered(){
   const tb=SCHED_TABS.find(x=>x.id===currentSchedTab);
   const now=Date.now();
   /* Upcoming (Planned/Static Burn/LIVE) first, soonest date on top; then past launches (incl. Success),
      most recent date on top. Planned always sits above Success. */
   let list=launches.slice().sort((a,b)=>{
-    const ua=isUpcomingStatus(a.status),ub=isUpcomingStatus(b.status);
+    const ua=isUpcomingStatus(a.status)&&(a.endObj>now||effectiveStatus(a)==='LIVE'),ub=isUpcomingStatus(b.status)&&(b.endObj>now||effectiveStatus(b)==='LIVE');
     if(ua!==ub)return ua?-1:1;
     return ua?(a.dateObj-b.dateObj):(b.dateObj-a.dateObj);
   });
   if(tb&&tb.status==='__LIVE__')list=list.filter(l=>effectiveStatus(l)==='LIVE');
   else if(tb&&tb.status)list=list.filter(l=>l.status===tb.status);
-  if(schedQuery)list=list.filter(l=>(l.rocket+' '+l.vehicle+' '+l.status).toLowerCase().includes(schedQuery));
-  return list;
+  return Explore.filtered(list);
 }
 function renderScheduleRows(reset){
   const list=schedFiltered();const cont=document.getElementById('launch-list');const empty=document.getElementById('sch-empty');
   if(reset)schedShown=0;
-  schedShown=Math.min(list.length,schedShown+SCHED_PAGE_SIZE);
+  schedShown=Math.min(list.length,schedShown+(reset===false||!schedShown?SCHED_PAGE_SIZE:0));
   if(list.length===0){cont.innerHTML='';empty.style.display='block';
     document.getElementById('ov-manifest-meta').textContent='0 '+t('launchesCount');return;}
   empty.style.display='none';
   const shown=list.slice(0,schedShown);
   cont.innerHTML=shown.map(l=>{
     const idx=launches.indexOf(l);const es=effectiveStatus(l);const col=statusColor(es);
-    const d=l.dateObj.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+    const d=l.dateObj.toLocaleDateString(currentLang,{year:'numeric',month:'short',day:'numeric'});
     const tm=l.dateObj.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});
-    const watch=l.watchUrl?`<a class="row-watch visible" href="${l.watchUrl}" target="_blank" onclick="event.stopPropagation()">${t('watchLive')}</a>`:'';
-    return `<div class="launch-row" onclick="openLaunchModal(${idx})"><div class="lr-name"><span class="lr-idx">#${String(l.seq).padStart(2,'0')}</span><strong>${l.rocket}</strong></div><div class="lr-meta">${d}</div><div class="lr-time">${tm}</div><div class="lr-right">${watch}<div class="status-badge${es==='LIVE'?' status-live':''}" style="color:${col}">${es==='LIVE'?'<span class="live-dot"></span>':''}${statusLabel(es)}</div></div></div>`;
+    const watch=FlightLog.watchable(l)?`<a class="row-watch visible" href="${l.watchUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${OUTCOME_LAUNCHED[l.status]?t('replay'):t('watchLive')}</a>`:'';
+    return `<div class="launch-row" tabindex="0" role="button" onclick="openLaunchModal(${idx})"><div class="lr-name"><span class="lr-idx">#${String(l.seq).padStart(2,'0')}</span><strong>${l.rocket}</strong></div><div class="lr-meta">${d}</div><div class="lr-time">${tm}</div><div class="lr-right">${watch}<div class="status-badge${es==='LIVE'?' status-live':''}" style="color:${col}">${es==='LIVE'?'<span class="live-dot"></span>':''}${statusLabel(es)}</div></div></div>`;
   }).join('');
   if(schedShown<list.length){
-    cont.innerHTML+=`<div class="launch-more" onclick="renderScheduleRows(false)"><span>${t('loadMore')} (${list.length-schedShown})</span></div>`;
+    cont.innerHTML+=`<div class="launch-more" role="button" tabindex="0" onclick="renderScheduleRows(false)"><span>${t('loadMore')} (${list.length-schedShown})</span></div>`;
   }
   document.getElementById('ov-manifest-meta').textContent=list.length+' '+t('launchesCount');
 }
-function onSearch(){schedQuery=(document.getElementById('sch-search').value||'').trim().toLowerCase();renderScheduleRows(true);}
 
 /* ── Launch Schedule · next-launch plaque ──
    Purely factual: relative countdown (days/hours/minutes, whichever scale is appropriate),
@@ -3328,8 +3242,8 @@ function renderForecast(){
    The last node reads "Landed" on a successful landing, "Lost" on a failed one, otherwise "Ended".
    DURING a LIVE mission exact stage times are unknown, so the timeline is hidden and a
    "available after the broadcast" note is shown instead (set via status:'Planned'). */
-const MISSION_PHASES=['liftoff','sep','boostback','land'];
-const PHASE_NAME={liftoff:'Liftoff',sep:'Sep',boostback:'Boostback',land:'Landed'};
+const MISSION_PHASES=['liftoff','maxq','cutoff','sep','boostback','entry','land'];
+const PHASE_NAME={maxq:'Max Q',cutoff:'MECO',entry:'Entry',liftoff:'Liftoff',sep:'Sep',boostback:'Boostback',land:'Landed'};
 const PHASE_ALIAS={cutoff:'meco',land:'landing',liftoff:'t0'};   /* accept old phase keys too */
 function phaseCfg(l,key){if(!l.phases)return undefined;if(l.phases[key]!==undefined)return l.phases[key];const a=PHASE_ALIAS[key];return a&&l.phases[a]!==undefined?l.phases[a]:undefined;}
 function phaseSecs(cfg){
@@ -3338,6 +3252,7 @@ function phaseSecs(cfg){
   return null;
 }
 function phaseState(l,key,now){
+  if(['Cancelled','SCRUB'].includes(l.status))return false;
   if(key==='liftoff')return now>=l.dateObj.getTime();                  /* lights at launch time */
   const cfg=phaseCfg(l,key);
   if(cfg===true)return true;
@@ -3346,7 +3261,12 @@ function phaseState(l,key,now){
   if(l.status==='Success'&&l.endObj&&now>=l.endObj.getTime())return true; /* finished success → all done */
   return false;
 }
-function phaseLabel(l,key){if(key==='land')return l.landing===true?'Landed':(l.landing===false?'Lost':'Ended');return PHASE_NAME[key];}
+function phaseLabel(l,key){
+  if(currentLang==='ru'){
+    if(key==='land')return l.landing===true?'Посадка':l.landing===false?'Потеря':'Финиш';
+    return ({liftoff:'Старт',sep:'Разделение',boostback:'Возврат',entry:'Вход',cutoff:'Отсечка'})[key]||PHASE_NAME[key];
+  }
+  if(key==='land')return l.landing===true?'Landed':(l.landing===false?'Lost':'Ended');return PHASE_NAME[key];}
 function phaseTimeLabel(l,key){if(key==='liftoff')return 'T-0';const s=phaseSecs(phaseCfg(l,key));if(s==null)return '';return 'T+'+Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');}
 function isMissionLive(l){const now=Date.now();const end=l.endObj?l.endObj.getTime():l.dateObj.getTime()+36e5;return isUpcomingStatus(l.status)&&now>=l.dateObj.getTime()&&now<end;}
 function phaseIsHidden(l,k){return phaseCfg(l,k)==='H';}
@@ -3365,6 +3285,7 @@ function missionProfileInner(l){
   }
   /* filter hidden phases — when admin controls: ONLY admin :H hides; data l.phases ignored */
   const phases=MISSION_PHASES.filter(p=>{
+    if(['maxq','cutoff','entry'].includes(p)&&!(adm?adm[p]:phaseCfg(l,p)!=null))return false;
     if(adm)return!(adm[p]&&adm[p].code==='H');  /* admin takes full control */
     return !phaseIsHidden(l,p);                   /* normal data-driven hide */
   });
@@ -3399,13 +3320,13 @@ function missionProfileInner(l){
     const st=states[i];
     const tl=admTimingLabel(p);
     const s=p!=='liftoff'?phaseSecs(phaseCfg(l,p)):null;
-    const seekable=!adm&&s!=null&&st==='done'; /* seek disabled when admin is controlling live */
+    const seekable=FlightLog.watchable(l)&&!!ytEmbed(l.watchUrl)&&!adm&&s!=null&&st==='done'; /* seek disabled when admin is controlling live */
     const pc=st==='failed'?clrFail:clrDone;
-    return `<div class="m-phase${st?' '+st:''}${seekable?' seekable':''}" style="left:${pct}%;--pc:${pc}"${seekable?` onclick="seekPlayerTo(${s})"`:''} ><span class="pn"></span><span class="pl">${admLabel(p)}</span>${tl?`<span class="pt">${tl}</span>`:''}</div>`;
+    return `<div class="m-phase${st?' '+st:''}${seekable?' seekable':''}" style="left:${pct}%;--pc:${pc}"${seekable?` tabindex="0" role="button" onclick="seekPlayerTo(${s})"`:''} ><span class="pn"></span><span class="pl">${admLabel(p)}</span>${tl?`<span class="pt">${tl}</span>`:''}</div>`;
   }).join('');
   /* LIVE badge shown when admin is pushing phases in real-time */
   const liveTag=adm?`<span class="m-profile-live-badge"><span class="mpl-dot"></span>LIVE</span>`:'';
-  return `<div class="m-profile-lbl">${t('profileLabel')}${liveTag}</div><div class="m-track m-track-multi"><div class="m-track-line"></div><div class="m-track-fill" style="width:${fillPct}%;background:${fillClr}"></div>${nodes}</div>`;
+  return `<div class="m-profile-lbl">${t('profileLabel')}${liveTag}</div><div class="m-track m-track-multi${n>4?' many':''}"><div class="m-track-line"></div><div class="m-track-fill" style="width:${fillPct}%;background:${fillClr}"></div>${nodes}</div>`;
 }
 function updateModalProfile(){
   const bd=document.getElementById('modal-bd');
@@ -3420,7 +3341,7 @@ function updateModalProfile(){
   if((host.getAttribute('data-live')==='1')!==live){host.innerHTML=missionProfileInner(l);host.setAttribute('data-live',live?'1':'0');return;}
   if(live)return;
   if(MISSION_PHASES.some(p=>phaseIsFailed(l,p)))return;
-  const phases=MISSION_PHASES.filter(p=>!phaseIsHidden(l,p));
+  const phases=MISSION_PHASES.filter(p=>!phaseIsHidden(l,p)&&(!['maxq','cutoff','entry'].includes(p)||phaseCfg(l,p)!=null));
   const now=Date.now();
   const states=phases.map(p=>phaseState(l,p,now));
   let lastDone=-1;for(let i=0;i<states.length;i++){if(states[i])lastDone=i;else break;}
@@ -3434,7 +3355,7 @@ setInterval(updateModalProfile,1000);
 window.__liveStreams=window.__liveStreams||{};window.__liveDetectVid=null;
 function refreshLiveUI(){
   const man=document.getElementById('ov-manifest');
-  if(man&&man.classList.contains('active'))renderScheduleRows();
+  if(man&&man.classList.contains('active')){renderScheduleRows();renderForecast();}
   const idx=window.__openModalLaunch;
   if(idx!=null){const l=launches[idx];if(l){const es=effectiveStatus(l),col=statusColor(es);
     const stE=document.getElementById('m-status-t');if(stE){stE.textContent=statusLabelPlain(es);stE.style.color=col;}
@@ -3467,68 +3388,16 @@ window.addEventListener('message',function(e){
       try{showToast({icon:'rocket',color:'#ff2d55',title:t('statusLive'),sub:t('missionInProgress'),duration:3500});}catch(_){}}
   }
 });
-/* ── AI FLIGHT-RISK ENGINE ─────────────────────────────────────────────────────────────────────
-   Deterministic, transparent estimate computed ONLY from the program's own flight log (launches[]).
-   Model: Beta-Bernoulli with partial pooling. A neutral Beta(2,2) prior (= 50% with zero data, i.e.
-   maximum uncertainty — never a fabricated number) is updated by the version's own flight history at
-   full weight and by the parent vehicle's history at half weight. P(success)=α/(α+β); the ± band is the
-   posterior standard deviation, so it widens when there is little data and tightens as flights accumulate.
-   Only launches that ACTUALLY FLEW (Success/RUD) count; Planned / Cancelled / Static Burn are ignored as
-   evidence. No video, no network, no hidden state — re-derivable from the data on screen. */
-const AI_ICON='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M9.5 9.5h5v5h-5z"/></svg>';
-function flightRisk(l){
-  const flew=x=>OUTCOME_LAUNCHED[x.status]===true;                 /* actually attempted flight */
-  const veh=launches.filter(x=>x.nameId===l.nameId&&flew(x)&&x!==l);
-  const vehS=veh.filter(x=>x.status==='Success').length,vehN=veh.length;
-  const vlab=(l.versionSpecs&&l.versionSpecs.label)||null;
-  const ver=vlab?launches.filter(x=>x.versionSpecs&&x.versionSpecs.label===vlab&&flew(x)&&x!==l):[];
-  const verS=ver.filter(x=>x.status==='Success').length,verN=ver.length;
-  let a=2,b=2;                                                      /* neutral prior → 50% with no data */
-  a+=0.5*vehS; b+=0.5*(vehN-vehS);                                  /* vehicle history, half weight */
-  a+=verS;     b+=(verN-verS);                                      /* version history, full weight */
-  const pS=a/(a+b), sd=Math.sqrt((a*b)/((a+b)*(a+b)*(a+b+1)));
-  const sample=vehN+verN, conf=sample>=8?'high':(sample>=3?'med':'low');
-  /* landing record + current success streak, both derived from the same vehicle flight history */
-  const vehOrdered=veh.slice().sort((x,y)=>x.dateObj-y.dateObj);
-  const landAtt=vehOrdered.filter(x=>x.landing===true||x.landing===false);
-  const landOk=landAtt.filter(x=>x.landing===true).length;
-  const landRate=landAtt.length?Math.round(landOk/landAtt.length*100):null;
-  let streak=0;for(const x of vehOrdered){if(x.status==='Success')streak++;else if(x.status==='RUD')streak=0;}
-  return {pS,pFail:1-pS,sd,conf,vehN,vehS,verN,verS,vlab,sample,landOk,landN:landAtt.length,landRate,streak,a,b};
-}
-function aiRiskColor(p){return p>=0.75?'#37e0a0':(p>=0.5?'#ffc94d':'#ff5d5d');}
 function aiAnalysisHTML(l){
-  const veh=vehicles.find(v=>v.id===l.nameId), vname=(veh&&veh.name)||l.nameId;
-  const isSB=l.status==='Static Burn', r=flightRisk(l);
-  const pct=Math.round(r.pS*100), fpct=Math.round(r.pFail*100), band=Math.round(r.sd*100), clr=aiRiskColor(r.pS);
-  const F=[];
-  if(r.vehN>0){const vp=Math.round(r.vehS/r.vehN*100);F.push({x:vp>=80?'+':(vp>=50?'~':'\u2212'),t:t('aiFacVeh').replace('{name}',vname).replace('{s}',r.vehS).replace('{n}',r.vehN).replace('{p}',vp)});}
-  else F.push({x:'~',t:t('aiFacNoVeh').replace('{name}',vname)});
-  if(r.vlab){
-    if(r.verN>0)F.push({x:r.verS===r.verN?'+':'~',t:t('aiFacVer').replace('{v}',r.vlab).replace('{s}',r.verS).replace('{n}',r.verN)});
-    else {F.push({x:'\u2212',t:t('aiFacVerNew').replace('{v}',r.vlab)});F.push({x:'\u2212',t:t('aiFacNewRisk')});}
-  }
-  if(r.conf==='high'&&r.pS>=0.85)F.push({x:'+',t:t('aiFacStrong')});
-  if(r.streak>=2)F.push({x:'+',t:t('aiFacStreak').replace('{k}',r.streak)});
-  if(r.landN>0)F.push({x:r.landRate>=80?'+':(r.landRate>=50?'~':'\u2212'),t:t('aiFacLand').replace('{k}',r.landOk).replace('{n}',r.landN).replace('{p}',r.landRate)});
-  if(r.sample>0&&r.sample<3)F.push({x:'~',t:t('aiFacLowN')});
-  const facHTML=F.slice(0,2).map(f=>`<div class="m-ai-fac-i"><span class="fx" style="color:${f.x==='+'?'#37e0a0':(f.x==='\u2212'?'#ff5d5d':'var(--tx-4)')}">${f.x}</span><span>${f.t}</span></div>`).join('');
-  const statsHTML=`<div class="m-ai-stats">`
-    +`<div class="m-ai-st"><div class="m-ai-st-l">${t('aiStVeh')}</div><div class="m-ai-st-v">${r.vehN>0?(r.vehS+'/'+r.vehN):'—'}</div></div>`
-    +`<div class="m-ai-st"><div class="m-ai-st-l">${t('aiStLand')}</div><div class="m-ai-st-v">${r.landN>0?(r.landRate+'%'):'—'}</div></div>`
-    +`<div class="m-ai-st"><div class="m-ai-st-l">${t('aiStStreak')}</div><div class="m-ai-st-v">${r.streak}</div></div>`
-    +`</div>`;
-  const confTxt=t(r.conf==='high'?'aiConfHigh':(r.conf==='med'?'aiConfMed':'aiConfLow'));
-  const basedOn=r.sample===0?t('aiNoFlights'):(r.sample===1?t('aiOneFlight'):t('aiNFlights').replace('{n}',r.sample));
-  const riskLbl=isSB?t('aiStaticRisk'):t('aiRisk');
-  return `<div class="m-ai-hd"><div class="m-ai-ttl">${AI_ICON}${t('aiTitle')}</div><div class="m-ai-tag">${t('aiTag')}</div></div>`
-    +`<div class="m-ai-prob"><span class="m-ai-prob-l">${t('aiSuccess')}</span><span class="m-ai-prob-v" style="color:${clr}">${pct}%</span></div>`
-    +`<div class="m-ai-bar"><div class="m-ai-bar-f" style="width:${pct}%;background:${clr}"></div></div>`
-    +`<div class="m-ai-conf">\u00b1${band}% \u00b7 ${riskLbl} ${fpct}% \u00b7 <b>${confTxt}</b> \u00b7 ${basedOn}</div>`
-    +statsHTML
-    +`<div class="m-ai-fac">${facHTML}</div>`;
+  const sample=launches.filter(x=>x.nameId===l.nameId&&x.dateObj<l.dateObj);
+  const name=vehList().find(v=>v.id===l.nameId)?.name||l.nameId;
+  const family=Explore.forecast(sample,name);
+  if(!l.versionId)return family;
+  const version=sample.filter(x=>x.versionId===l.versionId);
+  return family+Explore.forecast(version,name+' / '+l.versionId);
 }
 function openLaunchModal(idx){
+  if(!Routes.rendering)return Routes.go('#flight/'+Routes.flightId(launches[idx]));
   const l=launches[idx];if(!l)return;playSound('modal');
   window.__openModalLaunch=idx;
   const es=effectiveStatus(l);const col=statusColor(es);
@@ -3541,7 +3410,7 @@ function openLaunchModal(idx){
   if(l.type&&l.type.trim()){typeEl.textContent=l.type;typeEl.style.display='';}else{typeEl.style.display='none';}
   {const mp=document.getElementById('m-profile');mp.innerHTML=missionProfileInner(l);mp.setAttribute('data-live',isMissionLive(l)?'1':'0');}
   {const aiEl=document.getElementById('m-ai');if(aiEl){if(isUpcomingStatus(l.status)){aiEl.innerHTML=aiAnalysisHTML(l);aiEl.style.display='';}else{aiEl.innerHTML='';aiEl.style.display='none';}}}
-  const dStr=l.dateObj.toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const dStr=l.dateObj.toLocaleString(currentLang,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
   const at=String(l.attempt||'').trim();
   const cell4=(at===''||at==='0')?{l:t('lblSite'),v:l.site||'—'}
     :(at==='1')?{l:t('lblAttempt'),v:t('attemptFirst')}
@@ -3554,15 +3423,15 @@ function openLaunchModal(idx){
   ];
   document.getElementById('m-grid').innerHTML=cells.map(c=>`<div class="m-cell"><div class="m-cell-l">${c.l}</div><div class="m-cell-v">${c.v}</div></div>`).join('');
   const descEl=document.getElementById('m-desc');
-  if(l.desc&&l.desc.trim()){descEl.innerHTML=l.desc;descEl.style.display='';}else{descEl.style.display='none';}
+  if(l.desc&&l.desc.trim()){descEl.textContent=l.desc;descEl.style.display='';}else{descEl.style.display='none';}
   /* ── media player: centre iframe + flanking specs (Our Vehicles + mission); fall back to plain layout when not embeddable ── */
-  const emb=ytEmbed(l.watchUrl);
+  const emb=FlightLog.watchable(l)?ytEmbed(l.watchUrl):null;
   const stageEl=document.getElementById('m-stage'),modalEl=document.getElementById('modal'),gridEl=document.getElementById('m-grid'),wEl=document.getElementById('m-watch');
   const isRecord=(typeof OUTCOME_LAUNCHED!=='undefined'&&OUTCOME_LAUNCHED[l.status]===true);
   const watchKey=isRecord?'watchRecord':'watchLive';
   if(emb){
     const veh=vehicles.find(v=>v.id===l.nameId);
-    const leftStats=((veh&&veh.specs)?veh.specs.slice(0,4):[]).map(sp=>`<div class="m-stat"><div class="m-stat-l">${sp.lbl}</div><div class="m-stat-v">${sp.val}</div></div>`).join('');
+    const leftStats=flightSpecs(l,veh).slice(0,4).map(sp=>`<div class="m-stat"><div class="m-stat-l">${specLabel(sp.lbl)}</div><div class="m-stat-v">${flightSpecValue(l,sp)}</div></div>`).join('');
     const rArr=[{l:t('lblDate'),v:dStr},{l:t('lblSite'),v:l.site||'—'}];
     if(l.target&&l.target.trim())rArr.push({l:t('lblTarget'),v:l.target});
     rArr.push({l:t('lblAttempt'),v:(+at>=2)?t('attemptN').replace('{n}',at):t('attemptFirst')});
@@ -3570,62 +3439,106 @@ function openLaunchModal(idx){
     const frameHTML=`<div class="m-frame"><iframe src="${emb}" title="${(l.rocket||'Launch').replace(/"/g,'&quot;')}" loading="lazy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
     const watchBtn=`<a class="ignition-btn m-watch-btn" href="${l.watchUrl}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M6 5v14l12-7z"/></svg><span data-i="${watchKey}">${t(watchKey)}</span></a>`;
     const playerCol=`<div class="m-player">${frameHTML}${watchBtn}</div>`;
-    stageEl.innerHTML=`<div class="m-side">${leftStats}</div>`+playerCol+`<div class="m-side">${rightStats}</div>`;
+    stageEl.innerHTML=playerCol+`<aside class="m-side"><div class="spec-sec">${t('missionDetails')}</div>${rightStats}${leftStats?'<div class="spec-sec">'+t('specifications')+'</div>'+leftStats:''}</aside>`;
     stageEl.style.display='';modalEl.classList.add('has-stage');gridEl.style.display='none';wEl.style.display='none';
     setupLiveDetect(l);   /* watch the embedded player: auto-flip badge to LIVE the moment the stream/premiere starts */
   }else{
     stageEl.style.display='none';stageEl.innerHTML='';modalEl.classList.remove('has-stage');gridEl.style.display='';
-    if(l.watchUrl){wEl.style.display='block';const lk=document.getElementById('m-watch-link');lk.href=l.watchUrl;const sp=lk.querySelector('span');sp.setAttribute('data-i',watchKey);sp.textContent=t(watchKey);}else{wEl.style.display='none';}
+    if(FlightLog.watchable(l)){wEl.style.display='block';const lk=document.getElementById('m-watch-link');lk.href=l.watchUrl;const sp=lk.querySelector('span');sp.setAttribute('data-i',watchKey);sp.textContent=t(watchKey);}else{wEl.style.display='none';}
   }
-  const bd=document.getElementById('modal-bd');bd.classList.add('active');
+  const bd=document.getElementById('modal-bd');bd.classList.add('active');bd.scrollTop=0;bd.firstElementChild.scrollTop=0;bd.tabIndex=-1;bd.focus({preventScroll:true});
   requestAnimationFrame(()=>requestAnimationFrame(()=>bd.classList.add('visible')));
 }
 function closeLaunchModal(e,force){
   if(e&&!force&&e.target&&e.target.id!=='modal-bd')return;
+  if(!Routes.rendering)return Routes.back('#schedule');
   window.__openModalLaunch=null;
   window.__liveDetectVid=null;   /* stop iframe live-detection for the closed player */
   playSound('close');const bd=document.getElementById('modal-bd');bd.classList.remove('visible');
   const st=document.getElementById('m-stage');if(st){st.innerHTML='';st.style.display='none';}  /* stop the embedded player */
   const md=document.getElementById('modal');if(md){md.classList.remove('has-stage');}
-  setTimeout(()=>bd.classList.remove('active'),400);
+  bd.classList.remove('active');
 }
 /* ── Launch spec preview (opened from the hero mission meta): vehicle specs (Our Vehicles) + mission facts (m-inner) ── */
 function attemptVal(l){const a=String(l.attempt||'').trim();return (+a>=2)?t('attemptN').replace('{n}',a):t('attemptFirst');}
+function specLabel(key){
+  if(currentLang!=='ru')return key;
+  return ({'Height':'Высота','Mass':'Масса','First Flight':'Первый полёт','TWR':'Тяговооружённость','Engines':'Двигатели',
+    'Thrust (SL)':'Тяга у земли','Thrust (vac)':'Тяга в вакууме','Burn time':'Время работы','Propellant':'Топливо','Recovery':'Возврат','Reusable':'Повторное использование',
+    'Stage 1 — Booster':'Первая ступень','Stage 2 — Upper':'Вторая ступень'})[key]||key;
+}
+function flightSpecs(l,veh){
+  if(veh?.specs)return veh.specs;
+  return l.versionSpecs?['Height','Mass','Delta-V','TWR','First Flight'].map(lbl=>({lbl,val:'—'})):[];
+}
+function flightSpecValue(l,s){
+  const field={'Height':'height','Mass':'mass','Delta-V':'deltaV','TWR':'twr','First Flight':'firstFlight'}[s.lbl];
+  return l.versionSpecs?.[field]||s.val;
+}
+function renderStageData(l){
+  const host=document.getElementById('spec-stages'),panel=host.closest('details');
+  const spec=l.versionSpecs;
+  panel.open=false;
+  panel.hidden=!spec||!['s1','s2'].some(s=>Object.values(spec[s]).some(v=>v&&v!=='—'));
+  host.replaceChildren();
+  if(panel.hidden)return;
+  const ru=currentLang==='ru';
+  const labels=ru?['Двигатели','Тяга','Время работы','Топливо','Возврат','Повторное использование']:['Engines','Thrust','Burn time','Propellant','Recovery','Reusable'];
+  ['s1','s2'].forEach((s,i)=>{
+    const col=document.createElement('section');
+    col.className='spec-grid';
+    const title=document.createElement('h3');
+    title.textContent=(ru?'Ступень ':'Stage ')+(i+1);
+    col.append(title);
+    FlightLog.stage.forEach((key,j)=>{
+      const row=document.createElement('div');row.className='m-stat';
+      const name=document.createElement('span');name.className='m-stat-l';name.textContent=labels[j];
+      const value=document.createElement('span');value.className='m-stat-v';value.textContent=spec[s][key]||'—';
+      row.append(name,value);col.append(row);
+    });
+    host.append(col);
+  });
+}
 function openSpec(idx){
+  if(!Routes.rendering)return Routes.go('#flight/'+Routes.flightId(launches[idx])+'/details');
   const l=launches[idx];if(!l)return;playSound('details');
   window.__specIdx=idx;
   const veh=vehicles.find(v=>v.id===l.nameId);
   const col=(veh&&veh.color)||statusColor(l.status);
   document.getElementById('spec-bar').style.background=col;
   let eyebrow=t('specifications');
-  if(isUpcomingStatus(l.status))eyebrow=(l.dateObj.getTime()>Date.now())?t('nextLaunch'):t('missionInProgress');
-  else if(OUTCOME_LAUNCHED[l.status]===true)eyebrow=t('kpiLastLaunch');
+  if(isUpcomingStatus(l.status))eyebrow=(effectiveStatus(l)==='LIVE')?t('missionInProgress'):statusLabelPlain(l.status);
+  else if(l===lastLaunched())eyebrow=t('kpiLastLaunch');
   const eb=document.getElementById('spec-eyebrow');eb.textContent=eyebrow;eb.style.color=col;
-  document.getElementById('spec-name').textContent=(veh&&veh.name)||l.vehicle||l.rocket;
+  document.getElementById('spec-name').textContent=l.rocket;
   document.getElementById('spec-class').textContent=(veh&&veh.class)||statusLabelPlain(l.status);
   document.getElementById('spec-vsec').textContent=t('specifications');
-  const specs=(veh&&veh.specs)?veh.specs:[];
-  const specCells=specs.slice();
+  const specs=flightSpecs(l,veh);
+  const specCells=specs.map(s=>({...s,val:flightSpecValue(l,s)}));
   if(veh)specCells.push({lbl:t('specFirstStage'),val:(l.landing===true?t('fsRecov'):(l.landing===false?t('fsLost'):'—'))});
-  document.getElementById('spec-grid').innerHTML=specs.length?specCells.map(s=>`<div class="m-stat"><div class="m-stat-l">${s.lbl}</div><div class="m-stat-v">${s.val}</div></div>`).join(''):`<div class="spec-empty">${t('noImage')}</div>`;
+  document.getElementById('spec-grid').innerHTML=specs.length?specCells.map(s=>`<div class="m-stat"><div class="m-stat-l">${specLabel(s.lbl)}</div><div class="m-stat-v">${s.val}</div></div>`).join(''):`<div class="spec-empty">${t('noImage')}</div>`;
   document.getElementById('spec-msec').textContent=t('details');
-  const dStr=l.dateObj.toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-  const mf=[{l:t('lblStatus'),v:statusLabelPlain(l.status)},{l:t('lblDate'),v:dStr},{l:t('lblSite'),v:l.site||'—'}];
+  const dStr=l.dateObj.toLocaleString(currentLang,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const mf=[{l:t('lblStatus'),v:statusLabelPlain(effectiveStatus(l))},{l:t('lblDate'),v:dStr},{l:t('lblSite'),v:l.site||'—'}];
   mf.push({l:t('lblLanding'),v:l.landing===true?t('landSuccess'):(l.landing===false?t('landFail'):'—')});
   if(l.target&&l.target.trim())mf.push({l:t('lblTarget'),v:l.target});
   mf.push({l:t('lblAttempt'),v:attemptVal(l)});
-  if(l.rocket)mf.push({l:t('lblVehicle'),v:l.rocket});
+  if(l.vehicle)mf.push({l:t('lblVehicle'),v:l.vehicle});
   document.getElementById('spec-mgrid').innerHTML=mf.map(c=>`<div class="m-stat"><div class="m-stat-l">${c.l}</div><div class="m-stat-v">${c.v}</div></div>`).join('');
-  document.getElementById('spec-nav').innerHTML=`<button class="ghost-btn spec-go" onclick="specToModal()">${t('fullDetails')} →</button><button class="ghost-btn spec-go spec-alt" onclick="closeSpec(null,true)">${t('back')}</button>`;
-  const bd=document.getElementById('spec-bd');bd.classList.add('active');
+  document.getElementById('spec-nav').innerHTML=`<button class="ghost-btn spec-go" onclick="specToModal()">${FlightLog.watchable(l)?t(OUTCOME_LAUNCHED[l.status]?'replay':'watchLive'):t('fullDetails')} →</button><button class="ghost-btn spec-go family-link"></button>`;
+  document.querySelector('.spec-illustration').hidden=l.nameId!=='sunorbit';
+  renderStageData(l);
+  Explore.links(l);
+  const bd=document.getElementById('spec-bd');bd.classList.add('active');bd.scrollTop=0;bd.firstElementChild.scrollTop=0;bd.tabIndex=-1;bd.focus({preventScroll:true});
   requestAnimationFrame(()=>requestAnimationFrame(()=>bd.classList.add('visible')));
 }
 function closeSpec(e,force){
   if(e&&!force&&e.target&&e.target.id!=='spec-bd')return;
+  if(!Routes.rendering)return Routes.back('#schedule');
   const bd=document.getElementById('spec-bd');bd.classList.remove('visible');
-  setTimeout(()=>bd.classList.remove('active'),360);
+  bd.classList.remove('active');
 }
-function specToModal(){const i=window.__specIdx;closeSpec(null,true);if(i!=null&&i>=0)setTimeout(()=>openLaunchModal(i),140);}
+function specToModal(){const i=window.__specIdx;if(i!=null&&i>=0)openLaunchModal(i);}
 function openSpecFromHero(){
   const cur=launches.filter(l=>isUpcomingStatus(l.status)&&l.endObj&&l.endObj.getTime()>Date.now()).sort((a,b)=>a.dateObj-b.dateObj)[0]||lastLaunched()||lastCompleted();
   if(cur)openSpec(launches.indexOf(cur));
@@ -3648,7 +3561,7 @@ function rangeFilteredLaunches(){
   const cutoff=anchor-RANGE_MS[analyticsRange];
   return launches.filter(l=>{const t=l.dateObj.getTime();return t>=cutoff&&t<=anchor;});
 }
-function setAnalyticsRange(r){analyticsRange=r;cadencePage=0;renderAnalytics();}
+function setAnalyticsRange(r){if(!Routes.rendering){cadencePage=0;return Routes.go(r==='all'?'#analytics':'#analytics/'+r);}analyticsRange=r;cadencePage=0;renderAnalytics();}
 function computeStats(){
   const L=rangeFilteredLaunches();
   const comp=L.filter(l=>l.status==='Success'),canc=L.filter(l=>l.status==='Cancelled'),plan=L.filter(l=>l.status==='Planned');
@@ -3866,7 +3779,7 @@ function renderAnalytics(){
   const RANGES=[['24h','24H'],['7d','7D'],['30d','30D'],['1y','1Y'],['all',t('rangeAll')]];
   const rangeBar=`<div class="range-bar"><span class="range-lbl">${t('rangeLabel')}</span><div class="range-pills">${RANGES.map(([k,lab])=>`<button class="range-pill${analyticsRange===k?' on':''}" onclick="setAnalyticsRange('${k}')">${lab}</button>`).join('')}</div></div>`;
   document.getElementById('analytics-body').innerHTML=
-    analyticsExportBar()+rangeBar+`<div class="kpi-grid">${kpiHTML}</div><div class="chart-grid">`+
+    `<div class="analysis-actions">`+rangeBar+analyticsExportBar()+`</div><div class="kpi-grid">${kpiHTML}</div><div class="ops" id="reliability"></div><div class="chart-grid">`+
     `<div class="chart-card wide"><div class="chart-head"><span class="chart-title">${t('chartMomentum')}</span><span class="chart-note">${t('momentumNote')}</span></div>${momentumCardInner(s)}</div>`+
     `<div class="chart-card wide"><div class="chart-head"><span class="chart-title">${t('chartCadence')}</span><div class="cad-ctrl">${cadNav}${cadToggle}</div></div>${cadenceChartSVG(cadView)}<div class="chart-legend">${outcomeLegend}</div></div>`+
     `<div class="donut-row"><div class="chart-card"><div class="chart-head"><span class="chart-title">${t('chartOutcome')}</span></div>${donutSVG(s.byVehLaunched,t('launchesCount'))}</div>`+
@@ -3877,6 +3790,7 @@ function renderAnalytics(){
     `<div class="chart-card wide"><div class="chart-head"><span class="chart-title">${t('chartOutByVeh')}</span></div>${outcomesByVehicleSVG(s.byVehOutcome)}<div class="chart-legend">${outcomeLegend}</div></div>`+
     `</div>`;
   document.getElementById('ov-analytics-meta').textContent=s.total+' '+t('launchesCount');
+  Explore.analytics(rangeFilteredLaunches());
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -3884,42 +3798,23 @@ function renderAnalytics(){
 ════════════════════════════════════════════════════════════ */
 function anyOverlayOpen(){return document.querySelectorAll('.overlay.active').length>0;}
 /* ── Hash routing: deep-linkable + F5-safe + browser-Back closes overlays. Hashes (#vehicles…) never 404 on GitHub Pages. ── */
-const VIEW_HASH={fleet:'#vehicles',news:'#news',manifest:'#schedule',analytics:'#analytics',game:'#game'};
+const VIEW_HASH={fleet:'#vehicles',news:'#news',manifest:'#schedule',analytics:'#analytics',game:'#game',explore:'#search'};
 const HASH_VIEW={};Object.keys(VIEW_HASH).forEach(k=>{HASH_VIEW[VIEW_HASH[k]]=k;});
-let __hashLock=false;
-function setViewHash(name){
-  if(__hashLock)return;
-  const want=name?(VIEW_HASH[name]||''):'';
-  if((location.hash||'')===want)return;
-  __hashLock=true;
-  try{ if(want)location.hash=want; else history.replaceState(null,'',location.pathname+location.search); }catch(e){}
-  __hashLock=false;
-}
-function applyHashView(){
-  if(__hashLock)return;
-  const name=HASH_VIEW[(location.hash||'').toLowerCase()]||null;
-  const cur=document.querySelector('.overlay.active');
-  const curName=cur?cur.id.replace('ov-',''):null;
-  if(name===curName)return;            /* already in the right view — avoids loops/dupes */
-  __hashLock=true;
-  if(name)openOverlay(name); else closeAllOverlays();
-  __hashLock=false;
-}
-window.addEventListener('hashchange',applyHashView);
 function openOverlay(name){
+  if(!Routes.rendering)return Routes.go(VIEW_HASH[name]);
   const ov=document.getElementById('ov-'+name);if(!ov)return;
   document.querySelectorAll('.overlay.active').forEach(o=>{if(o!==ov){o.classList.remove('visible');o.classList.remove('active');}});
   const sf=ov.querySelector('.ov-starfield');ensureOverlayStars(sf,70);
   playSound('nav');
   if(name==='fleet'){renderFleet();showVehicleListSilent();}
   else if(name==='news'){renderNews(true);showNewsListSilent();setTimeout(renderLiveTicker,60);}   /* re-measure the pinned ticker once visible */
-  else if(name==='manifest'){rebuildScheduleTabs();renderScheduleRows(true);renderForecast();}
+  else if(name==='manifest'){rebuildScheduleTabs();renderScheduleRows();renderForecast();}
   else if(name==='analytics'){renderAnalytics();}
   else if(name==='game'){setTimeout(()=>{if(window.setupGameCanvas)window.setupGameCanvas();},90);}
   ov.classList.add('active');
-  setViewHash(name);
+
   requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add('visible')));
-  ov.scrollTop=0;lockScroll();
+  window.scrollTo(0,0);
 }
 function showVehicleListSilent(){document.getElementById('fleet-detail').classList.remove('active');document.getElementById('fleet-list').classList.add('active');document.getElementById('ov-fleet-title').textContent=t('ourVehicles');}
 function showNewsListSilent(){document.getElementById('log-detail').classList.remove('active');document.getElementById('log-list').classList.add('active');document.getElementById('ov-news-title').textContent=t('latestNews');}
@@ -3934,23 +3829,11 @@ function unlockScroll(){
   document.body.style.overflow='';
   document.documentElement.style.setProperty('--sbw','0px');
 }
-function closeOverlay(name){
-  const ov=document.getElementById('ov-'+name);if(!ov)return;
-  if(name==='game'&&window.stopGame)window.stopGame();
-  setViewHash(null);
-  playSound('close');ov.classList.remove('visible');
-  setTimeout(()=>{ov.classList.remove('active');if(!anyOverlayOpen())unlockScroll();},340);
-}
-function closeAllOverlays(){
-  setViewHash(null);
-  document.querySelectorAll('.overlay.active').forEach(ov=>{
-    const id=ov.id.replace('ov-','');if(id==='game'&&window.stopGame)window.stopGame();
-    ov.classList.remove('visible');setTimeout(()=>ov.classList.remove('active'),300);
-  });
-  setTimeout(()=>{if(!anyOverlayOpen())unlockScroll();},320);
-}
+function closeOverlay(){Routes.go('');}
+function closeAllOverlays(){Routes.go('');}
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape')return;
+  if(e.key!=='Escape'||document.getElementById('site-menu').open||document.querySelector('.lang-picker.open'))return;
+  if(document.getElementById('spec-bd').classList.contains('active')){closeSpec(null,true);return;}
   if(document.getElementById('modal-bd').classList.contains('active')){closeLaunchModal(null,true);return;}
   if(document.getElementById('ov-fleet').classList.contains('active')&&document.getElementById('fleet-detail').classList.contains('active')){showVehicleList();return;}
   if(document.getElementById('ov-news').classList.contains('active')&&document.getElementById('log-detail').classList.contains('active')){showNewsList();return;}
@@ -4079,22 +3962,25 @@ setInterval(renderLiveTicker,Math.max(15,(LIVE_TICKER.refreshSec||60))*1000);   
 buildTrajectory();
 rebuildScheduleTabs();
 renderForecast();
-applyHashView();   /* open the section matching #hash on load (F5 / deep link) */
+
 if(__notifyOn&&notifyPerm()==='granted'){scheduleLaunchNotifications();checkScrubs();startNotifyReArm();}
 updateNotifyUI();
 </script>
 
-<!-- ═══════ REALTIME ADMIN PANEL · Supabase (live content control) ═══════ -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="explore.js"></script>
+<script src="site.js"></script>
+<!-- Legacy remote banner is opt-in. The Pages site runs independently. -->
 <script>
 /* ════════════════════════════════════════════════════════════
    Realtime admin panel via Supabase.
-   The supabase-js CDN script above MUST load before this block.
+   Optional legacy integration. Off by default on the static site.
    Bind any element with  data-admin="column_name"  — its text updates
    live the instant the admin_panel table changes (no page reload).
    e.g.  <span data-admin="banner">…</span>  +  a row/column "banner".
 ════════════════════════════════════════════════════════════ */
-(function(){
+(async function(){
+  if(FlightLog.preview||lsGet('inspace-remote-banner')!=='on')return;
+  try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js');}catch{return;}
   const SUPABASE_URL='https://nndjoqpceujheakwygba.supabase.co';
   const SUPABASE_KEY='sb_publishable_Gwfnm2RsThI647b6MY8Kyw_6ZMlXhlI';   /* full publishable key */
   const TABLE='admin_panel';
