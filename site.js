@@ -117,11 +117,12 @@
   byId('slide-next').onclick=()=>showSlide(selection+1);
   byId('slide-prev').onclick=()=>showSlide(selection-1);
   byId('feature').addEventListener('keydown',e=>{
+    if(e.target.closest('.traj-card'))return;
     if (e.key==='ArrowRight') showSlide(selection+1);
     if (e.key==='ArrowLeft') showSlide(selection-1);
   });
   let touch;
-  byId('feature').addEventListener('touchstart',e=>{touch=e.touches[0];},{passive:true});
+  byId('feature').addEventListener('touchstart',e=>{touch=e.target.closest('.traj-card')?null:e.touches[0];},{passive:true});
   byId('feature').addEventListener('touchend',e=>{
     if (!touch) return;
     const dx=e.changedTouches[0].clientX-touch.clientX, dy=e.changedTouches[0].clientY-touch.clientY;

@@ -3,10 +3,10 @@
 // navigations, remove their caches or store external embeds.
 const base=self.registration.scope;
 const prefix='inspace:'+base+':';
-const cacheName=prefix+'v2';
+const cacheName=prefix+'v3';
 const url=path=>new URL(path,base).href;
 const shell=new Set([
-  'index.html','site.css','explore.css','site.js',
+  'index.html','site.css','explore.css','site.js','trajectory.js',
   'flights.js','flight-log.js','operations.js','explore.js','app.webmanifest','offline.js',
   'images/inspace.svg','images/vehicle.svg','images/liftoff.webp',
   'images/icon-192.png','images/icon-512.png','991ef2dcfcd94c0f95050b657d1c6134.png'

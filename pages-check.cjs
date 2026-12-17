@@ -83,6 +83,40 @@ async function run(){
     await p.selectOption('#estimate-version',JSON.stringify(['sunorbit','V8.0']));
     assert.match(await text('#estimate'),/1\/1/);
     console.log('PASS fuzzy search, version target, stage pages and reliability');
+    await visit('');
+    await p.waitForSelector('#traj-svg-wrap svg');
+    assert.equal(await p.locator('.traj-card input,#fp-tower').count(),0);
+    await p.click('#orbital');
+    await p.waitForSelector('#fp-path-transfer',{state:'attached'});
+    assert.equal(await p.getAttribute('#orbital','aria-pressed'),'true');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.getAttribute('#suborbital','aria-pressed'),'true');
+    await p.hover('#mp-meta');
+    assert.ok(await p.locator('.mp-mc').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)')));
+    await p.click('#feature-details');
+    await p.waitForSelector('#spec-bd.active');
+    await p.click('.spec-stages summary');
+    const top=()=>p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+    const bottom=()=>p.waitForFunction(()=>scrollY>0&&document.querySelector('#spec-stages').getBoundingClientRect().bottom<=innerHeight+1);
+    await top();await p.mouse.move(640,590);await p.mouse.wheel(0,1200);await bottom();
+    await top();await p.keyboard.press('End');await bottom();
+    const latest=await text('#spec-name');
+    await p.click('#spec-panel [data-step="-1"]');
+    await p.waitForFunction(name=>document.getElementById('spec-name').textContent!==name,latest);
+    await p.click('#spec-panel [data-step="1"]');
+    await p.waitForFunction(name=>document.getElementById('spec-name').textContent===name,latest);
+    await p.setViewportSize({width:390,height:700});
+    if(!await p.locator('.spec-stages').evaluate(n=>n.open))await p.click('.spec-stages summary');
+    await top();
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    for(const y of [630,520,390,260,150,90,0]){
+      const type=y===630?'touchStart':y?'touchMove':'touchEnd';
+      await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:y?[{x:210,y}]:[]});
+    }
+    await p.waitForFunction(()=>scrollY>100);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await p.setViewportSize({width:1280,height:840});
+    console.log('PASS profile selection, hover, wheel, End, touch and adjacent flights');
     const cacheKeys=await p.evaluate(()=>caches.keys());
     assert.ok(!cacheKeys.includes(oldCache)&&cacheKeys.includes('other-app'));
     const cached=await p.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>
@@ -106,7 +140,7 @@ async function run(){
     assert.doesNotMatch(await text('#site-menu'),/editor|редактор/i);
     console.log('PASS public-only links, direct paths, draft isolation and cache upgrade');
     await p.setViewportSize({width:320,height:740});
-    for(const route of ['#schedule?site=Vandenberg+%28RSS%29','#analytics','#search?q=SunOrbit','#stages','#vehicles']){
+    for(const route of ['','#schedule?site=Vandenberg+%28RSS%29','#analytics','#search?q=SunOrbit','#stages','#vehicles']){
       await visit(route);
       for(const lang of ['ru','en','de','fr','zh','pt','es','hi','pl','ja','af','hu']){
         await p.evaluate(code=>setLang(code),lang);
@@ -121,6 +155,7 @@ async function run(){
       console.log('Offline /InSpace/'+route);
       await visit(route);await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector(selector);
     }
+    await visit('');await p.waitForSelector('#traj-svg-wrap svg');
     assert.equal(await p.locator('a[href*="editor"],.preview-flag').count(),0);
     console.log('PASS offline reload of public pages');
     assert.deepEqual(errors,[]);
