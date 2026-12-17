@@ -197,18 +197,18 @@ if(typeof document!=='undefined')(()=>{
   const host=get('traj-svg-wrap'),card=host.closest('.traj-card');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const names=['suborbital','orbital','launch','ascent','separate','boostback','return','burn','landed','insert',
-    'orbit','entry','belly','flip','apogee','splash','pad','orbitPath','subPath','retro','deorbit','coast','maxq','meco','seco','clock','alt','speed','dv','pause','play','burnMark','boosterAlt','approach'];
+    'orbit','entry','belly','flip','apogee','splash','pad','orbitPath','subPath','retro','deorbit','coast','maxq','meco','seco','alt','speed','dv','pause','play','burnMark','boosterAlt','approach'];
   const labels={
     en:['Suborbital','Orbital','Liftoff','Ascent','Separation','Boostback','Return','Landing burn','Landed','Orbit insertion',
       'Orbit','Reentry','Belly-flop','Flip','Apogee','Splashdown','Launch site',
       'Booster returns to the launch site. Ship orbits Earth, reenters belly first, flips and lands at the same site.',
       'Booster returns to the launch site. Ship follows a suborbital arc and splashes down.',
-      'Retrograde turn','Deorbit burn','Descent coast','Max Q','MECO','SECO','Model time','Ship altitude','Ship speed','Deorbit Δv','Pause','Play','Deorbit burn','Booster altitude','Approach to burn'],
+      'Retrograde turn','Deorbit burn','Descent coast','Max Q','MECO','SECO','Ship altitude','Ship speed','Deorbit Δv','Pause','Play','Deorbit burn','Booster altitude','Approach to burn'],
     ru:['Суборбитальный','Орбитальный','Старт','Набор высоты','Разделение','Возвратный импульс','Возврат','Торможение','Посадка','Выход на орбиту',
       'Орбита','Вход в атмосферу','Belly-flop','Разворот','Апогей','Приводнение','Место старта',
       'Booster возвращается к старту. Ship облетает Землю, входит в атмосферу, снижается плашмя, разворачивается и садится там же.',
       'Booster возвращается к старту. Ship проходит апогей и приводняется вдали от старта.',
-      'Против скорости','Сход с орбиты · импульс','Снижение','Макс. напор','Отключение ДУ','Отключение ДУ','Время модели','Высота Ship','Скорость Ship','Сход · Δv','Пауза','Пуск','Сход с орбиты','Высота Booster','Выход к точке импульса']
+      'Против скорости','Сход с орбиты · импульс','Снижение','Макс. напор','Отключение ДУ','Отключение ДУ','Высота Ship','Скорость Ship','Сход · Δv','Пауза','Пуск','Сход с орбиты','Высота Booster','Выход к точке импульса']
   };
   const modes={
     de:['Suborbital','Orbital'],es:['Suborbital','Orbital'],fr:['Suborbital','Orbital'],zh:['亚轨道','轨道'],
@@ -320,36 +320,52 @@ if(typeof document!=='undefined')(()=>{
     </g>`;
   }
   const vehicle=(key,tail)=>`<g id="fp-${key}-actor">
+    <g transform="translate(${tail} 0)"><use id="fp-${key}-burn" href="#fp-exhaust"/></g>
     <g id="fp-${key}-body">
       ${key==='ship'?'<use id="fp-entry" href="#fp-heat"/>':''}
     <g transform="translate(${tail} 0)" stroke="#eee" fill="none" stroke-width="1.2">
       <path id="fp-${key}-legs"/>
-      <use id="fp-${key}-burn" href="#fp-exhaust" stroke="none"/>
     </g><use href="#fp-${key}"/></g></g>`;
   let mode='suborbital',time=.42,visible=false,raf=0,previous=null;
   const buttons=['suborbital','orbital'].map(get),play=get('traj-play');
+  const speed=get('traj-speed'),rates=[1,2,4];
+  let rate=2;
+  try{
+    const saved=Number(localStorage.getItem('inspace.profile.rate'));
+    if(rates.includes(saved))rate=saved;
+  }catch{}
+  function showRate(){
+    speed.textContent=rate+'×';
+    speed.title=(currentLang==='ru'?'Скорость показа ':'Playback speed ')+speed.textContent;
+    speed.setAttribute('aria-label',speed.title);
+  }
+  speed.addEventListener('click',()=>{
+    rate=rates[(rates.indexOf(rate)+1)%rates.length];
+    showRate();
+    try{localStorage.setItem('inspace.profile.rate',String(rate));}catch{}
+  });
   const rail=card.querySelector('.traj-rail div');
-  const readouts=['clock','alt','speed','burn'].map(key=>get('fp-'+key));
+  const readouts=['alt','speed','burn'].map(key=>get('fp-'+key));
   let scene,paused=reduced.matches;
   const pad=n=>String(Math.floor(n)).padStart(2,'0');
   function telemetry(d){
-    const sec=d.sec,ru=currentLang==='ru',km=ru?' км':' km',m=ru?' м':' m',s=ru?'/с':'/s';
+    const ru=currentLang==='ru',km=ru?' км':' km',m=ru?' м':' m',s=ru?'/с':'/s';
     const orbitalDV=mode==='orbital'&&time>=21.72;
     const showPeriod=mode==='orbital'&&time>=13&&!orbitalDV;
     const label=showPeriod?(ru?'Период орбиты':'Orbit period'):text(orbitalDV?'dv':'boosterAlt');
     const period=Math.round(FlightProfile.period);
     if(scene.burnLabel.textContent!==label)scene.burnLabel.textContent=label;
     const height=h=>h>=1?h.toFixed(1)+km:Math.round(h*1000)+m;
-    const values=['T+ '+pad(sec/3600)+':'+pad(sec/60%60)+':'+pad(sec%60),
-      height(d.h),
+    const values=[height(d.h),
       d.v>=1?d.v.toFixed(3)+km+s:Math.round(d.v*1000)+m+s,
       showPeriod?pad(period/3600)+':'+pad(period/60%60)+':'+pad(period%60):orbitalDV?d.dv.toFixed(1)+m+s:height(d.booster)];
     readouts.forEach((node,i)=>{if(node.textContent!==values[i])node.textContent=values[i];});
   }
   function build(){
     const g=FlightProfile.geometry(mode),x=g.padX;
+    showRate();
     buttons.forEach(b=>{b.textContent=text(b.id);b.setAttribute('aria-pressed',String(mode===b.id));});
-    ['clock','alt','speed'].forEach(key=>get('fp-'+key+'-label').textContent=text(key));
+    ['alt','speed'].forEach(key=>get('fp-'+key+'-label').textContent=text(key));
     const tracks=g.tracks.map(name=>`<path class="fp-guide" d="${FlightProfile.track(mode,name)}"/>`).join('');
     const traces=g.tracks.map(name=>`<path class="fp-trace ${name}" id="fp-path-${name}"/>`).join('');
     // Keep type at native CSS resolution as the SVG changes scale.
@@ -395,7 +411,7 @@ if(typeof document!=='undefined')(()=>{
         <circle r="62" stroke="#777" stroke-opacity=".56" stroke-width=".7" fill="none" stroke-dasharray="1 4"/>
         <path d="M-66 0h8M66 0h-8M0 -66v8M0 66v-8" stroke="#bbb" stroke-width=".85"/>
         <clipPath id="fp-detail-clip"><circle r="60"/></clipPath>
-        <g clip-path="url(#fp-detail-clip)"><g id="fp-pose"><use id="fp-detail-hull" href="#fp-ship-body"/></g></g>
+        <g clip-path="url(#fp-detail-clip)"><g id="fp-pose"><use id="fp-detail-burn" href="#fp-exhaust"/><use id="fp-detail-hull" href="#fp-ship-body"/></g></g>
 
       </g>
     </svg><div aria-hidden="true">
@@ -403,7 +419,7 @@ if(typeof document!=='undefined')(()=>{
       ${g.orbital?'<div id="fp-wide-text">'+wideText+'</div><div id="fp-late-text">'+captions.join('')+'</div>':''}
       <span class="fp-caption middle" id="fp-detail-label"></span>
     </div>`;
-    scene={detail:get('fp-detail'),pose:get('fp-pose'),burnLabel:get('fp-burn-label'),hull:get('fp-detail-hull'),
+    scene={plume:get('fp-detail-burn'),detail:get('fp-detail'),pose:get('fp-pose'),burnLabel:get('fp-burn-label'),hull:get('fp-detail-hull'),
       caption:get('fp-detail-label'),heat:get('fp-entry'),world:get('fp-world'),surface:get('fp-ground'),map:get('fp-map'),origin:get('fp-origin'),join:get('fp-separation'),
       earlyText:get('fp-early-text'),wideText:get('fp-wide-text'),lateText:get('fp-late-text'),
       early:get('fp-early'),wide:get('fp-wide'),late:get('fp-late'),
@@ -436,6 +452,7 @@ if(typeof document!=='undefined')(()=>{
       scene.detail.setAttribute('transform','translate('+cx+' '+cy+')');
       scene.caption.style.left=cx/6.4+'%';scene.caption.style.top=(cy+80)/3.1+'%';
       scene.pose.setAttribute('transform','rotate('+(actor.a-theta)+') scale('+(boost?2.92:3.72)+')');
+      scene.plume.setAttribute('transform','translate('+(boost?-14:-11)+' 0) scale('+(actor.burn*.17)+' '+actor.burn+')');
       const caption=wide?(s.phase==='approach'?'Ship':text(s.phase)):boost?'Booster':'Ship';
       if(scene.caption.textContent!==caption)scene.caption.textContent=caption;
     }
@@ -479,7 +496,7 @@ if(typeof document!=='undefined')(()=>{
     host.style.opacity=paused?1:Math.min(1,time/.42,remaining/.5);
   }
   function frame(now){
-    if(previous!==null)time+=Math.min(.1,(now-previous)/(1000*FlightProfile.playbackScale));
+    if(previous!==null)time+=Math.min(.1,(now-previous)/1000)*rate/FlightProfile.playbackScale;
     previous=now;
     if(time>=FlightProfile.times[mode].end){
       time=0;

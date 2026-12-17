@@ -86,6 +86,15 @@ async function run(){
     await visit('');
     await p.waitForSelector('#traj-svg-wrap svg');
     assert.equal(await p.locator('.traj-card input,#fp-tower').count(),0);
+    assert.equal(await p.locator('.traj-data strong').count(),3);
+    assert.equal(await text('#traj-speed'),'2×');
+    await p.click('#traj-speed');
+    assert.equal(await text('#traj-speed'),'4×');
+    await p.reload();
+    assert.equal(await text('#traj-speed'),'4×');
+    await p.click('#traj-speed');
+    assert.equal(await text('#traj-speed'),'1×');
+    await p.click('#traj-speed');
     await p.click('#orbital');
     await p.waitForSelector('#fp-path-transfer',{state:'attached'});
     assert.equal(await p.getAttribute('#orbital','aria-pressed'),'true');
