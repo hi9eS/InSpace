@@ -56,3 +56,44 @@ test('retrograde thrust reduces speed before the coast, atmospheric entry and fl
   assert.equal(at(29.6).ship.phase,'belly');
   assert.ok(at(31.4).ship.burn>0);
 });
+
+test('ballistic coast conserves energy and reaches the interface without thrust',()=>{
+  let baseline;
+  for(let i=785;i<=1060;i++){
+    const {data,ship}=sample('suborbital',i/100);
+    const energy=data.v**2/2-398600/(6371+data.h);
+    baseline??=energy;
+    assert.ok(Math.abs(energy-baseline)<1e-8);
+    assert.equal(ship.burn,0);
+  }
+  assert.equal(sample('suborbital',8.7).data.h,172);
+  assert.equal(sample('suborbital',10.6).data.h,100);
+});
+
+const transfer=require('./transfer');
+for(const destination of ['moon','mars']){
+  test(destination+' sphere crossings match velocity and position',()=>{
+    const m=transfer.plan(destination),{norm,sub}=transfer;
+    const match=(t,center,edge)=>{
+      const s=m.coast(t);
+      assert.ok(norm(sub(sub(s.p,center.p),edge.p))<1e-4);
+      assert.ok(norm(sub(sub(s.v,center.v),edge.v))<1e-8);
+    };
+    if(m.escape)match(0,m.origin(0),m.escape.edge);
+    match(m.dt,m.target(m.dt),m.arrival.edge);
+    const energy=s=>norm(s.v)**2/2-m.parent.mu/norm(s.p);
+    const baseline=energy(m.coast(0));
+    for(let i=0;i<=200;i++)assert.ok(Math.abs(energy(m.coast(m.dt*i/200))-baseline)<1e-8);
+  });
+  test(destination+' departure and insertion close at the requested orbital radii',()=>{
+    const m=transfer.plan(destination),{norm,sub}=transfer;
+    const start=m.escape?m.escape.at(0):m.coast(0),park=m.park(0);
+    assert.ok(norm(sub(start.p,park.p))<1e-6);
+    assert.ok(norm(m.injection)>3&&norm(m.injection)<4);
+    const peri=m.arrival.at(0),circle=m.captured(0);
+    assert.ok(norm(sub(peri.p,circle.p))<1e-6);
+    assert.ok(norm(peri.v)>norm(circle.v));
+    assert.ok(norm(sub(m.captured(m.period).p,circle.p))<1e-6);
+    assert.ok(Math.abs(norm(circle.p)-m.body.radius-(m.mars?300:100))<1e-6);
+  });
+}

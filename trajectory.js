@@ -64,10 +64,27 @@ const FlightProfile=(()=>{
   const entryTime=520+coastSeconds+last.sec;
   // Outside the orbital solution constrain the schematic readout to design
   // milestones [animation time, elapsed seconds, altitude km, speed km/s].
+  // Ballistic coast about apogee, with eccentric anomaly measured from
+  // apoapsis. Aerodynamic braking begins at the descending 100 km crossing.
+  const peakRadius=earthRadius+172,peakSpeed=3.8;
+  const e=1-peakSpeed**2*peakRadius/mu,a=peakRadius/(1+e),n=Math.sqrt(mu/a**3);
+  const interfaceAngle=Math.acos(((earthRadius+interfaceHeight)/a-1)/e);
+  const descentTime=(interfaceAngle+e*Math.sin(interfaceAngle))/n;
+  const apexSeconds=384,shipCutoff=7.85,subEntry=10.6;
+  function ballistic(sec){
+    const M=(sec-apexSeconds)*n;
+    let E=M;
+    for(let i=0;i<5;i++)E-=(E+e*Math.sin(E)-M)/(1+e*Math.cos(E));
+    const r=a*(1+e*Math.cos(E));
+    return {sec,h:r-earthRadius,v:Math.sqrt(mu*(2/r-1/a)),dv:0};
+  }
+  const cutoffState=ballistic(341),entryState=ballistic(apexSeconds+descentTime);
   const liftoff=[[.5,0,0,0],[2.25,65,13,.4],[sep,162,70,1.67]];
   const recovery=[...liftoff,[6,221,104,1.08],[8,302,47,1.15],[9,347,5.2,.25],[9.8,382,.21,.03],[recovered,399,0,0]];
   const milestones={
-    suborbital:[...liftoff,[6,246,116,2.4],[8.7,384,172,3.8],[10.6,509,71,2.8],
+    suborbital:[...liftoff,[6,246,116,2.4],[shipCutoff,341,cutoffState.h,cutoffState.v],
+      [8.7,apexSeconds,172,peakSpeed],[subEntry,entryState.sec,interfaceHeight,entryState.v],
+      [11.16,568,48,2.67],
       [11.9,610,16,.47],[13.6,724,1.1,.084],[14.5,735,.065,.016],[15,743,0,0]],
     orbital:[...liftoff,[7.8,310,149,4.7],[10.9,438,225,6.6],[coast,520,altitude,v0]],
     descent:[[entry,entryTime,last.h,last.v],[27.5,entryTime+230,57,5.3],[28.3,entryTime+365,32,1.68],
@@ -78,7 +95,12 @@ const FlightProfile=(()=>{
     let i=1;
     while(i<rows.length-1&&t>rows[i][0])i++;
     const a=rows[i-1],b=rows[i],u=fraction(t,a[0],b[0]);
-    return {sec:mix(a[1],b[1],u),h:mix(a[2],b[2],u),v:mix(a[3],b[3],u),dv:0};
+    const sec=mix(a[1],b[1],u),v=mix(a[3],b[3],u);
+    if(rows===milestones.suborbital&&t>=shipCutoff&&t<=subEntry)return ballistic(sec);
+    // Initial vertical acceleration and final braking have near-zero speed
+    // at one end. Integrate the linear speed ramp over these intervals.
+    const distance=a[3]===0?u*u:b[3]===0?u*(2-u):u;
+    return {sec,h:mix(a[2],b[2],distance),v,dv:0};
   }
   const ascent=[[0,-28],[0,-91],[52,-104],[130,-141]];
   const staging=cubic(ascent,1);
@@ -87,7 +109,8 @@ const FlightProfile=(()=>{
   const back=[turn[3],[18,-160],[0,-86],[0,-14]];
   const climb=[upper,[208,-178],[259,-189],[313,-189]];
   const fall=[climb[3],[388,-189],[456,-130],[464,-77]];
-  const insert=[upper,[275,-209],[404,-249],onOrbit(insertion)];
+  const insertionPoint=onOrbit(insertion);
+  const insert=[upper,[275,-209],offset(insertionPoint,-146,insertion/radians),insertionPoint];
   const reentry=[projected(last),[-362,-143],[-139,-157],[-36,-99]];
   const brake=[reentry[3],[-13,-83],[0,-76],[0,-54]];
   const paths={ascent,turn,back,climb,fall,insert,reentry,brake,
@@ -137,7 +160,7 @@ const FlightProfile=(()=>{
     const core=cubic(ascent,progress.ascent);
     let data=readings(milestones[mode],t);
     const common=t<.5?'launch':'ascent';
-    let booster={p:offset(core.p,-14,core.a),a:core.a,burn:smooth(t,.23,.5),opacity:1,phase:common};
+    let booster={p:offset(core.p,-14,core.a),a:core.a,burn:smooth(t,.23,.5)-smooth(t,4.02,4.12),opacity:1,phase:common};
     let ship={p:offset(core.p,11,core.a),a:core.a,burn:0,phase:common};
     if(t>=sep){
       const leg=t<boost?'turn':'back';
@@ -170,23 +193,27 @@ const FlightProfile=(()=>{
       if(progress.terminal>0)ship.p=terminal(mode,progress.terminal);
       ship.a=mix(ship.a,-90,smooth(t,phases.flip,phases.flip+.92));
       if(orbital)ship.legs=smooth(t,phases.flip+.75,phases.land-.12);
-      ship.burn=smooth(t,sep+.28,sep+.52)-smooth(t,orbital?11.8:7.6,orbital?12.68:8.26)
+      ship.burn=smooth(t,sep+.28,sep+.52)-smooth(t,orbital?12.38:7.69,orbital?12.57:shipCutoff)
         +(orbital?smooth(t,burnStart,burnStart+.055)-smooth(t,cutoff-.055,cutoff):0)
         +smooth(t,phases.flip+.18,phases.flip+.46)-smooth(t,phases.land-.27,phases.land);
       ship.phase=t<4.96?'separate':t>=phases.land?(orbital?'landed':'splash'):
         t>=phases.flip+.88?'burn':t>=phases.flip?'flip':t>=phases.belly?'belly':
         orbital?(t>=entry?'entry':t>=cutoff?'coast':t>=burnStart?'deorbit':t>=burnStart-.68?'retro':t>=coast?'orbit':'insert'):
-        t>=phases.apex+.5?'entry':t>=phases.apex-.5?'apogee':'ascent';
+        t>=subEntry?'entry':t>=phases.apex+.5?'coast':t>=phases.apex-.5?'apogee':'ascent';
     }
     if(orbital&&t<burnStart-.68&&data.sec>=520+period)ship.phase='approach';
     if(t>=1.95&&t<2.5)booster.phase=ship.phase='maxq';
     if(t>=sep-.28&&t<sep)booster.phase=ship.phase='meco';
-    if(orbital&&t>=12.57&&t<13.25)ship.phase='seco';
+    if(orbital?t>=12.57&&t<13:t>=shipCutoff&&t<8.2)ship.phase='seco';
     data.booster=readings(recovery,t).h;
     return {booster,ship,camera,progress,data};
   }
   // Independent of rendering frame rate. A full profile takes 49.5 / 102.6 seconds.
-  return {times,geometry,track,sample,period,playbackScale:3};
+  function periodLabel(seconds){
+    const t=Math.round(seconds);
+    return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
+  }
+  return {times,geometry,track,sample,period,periodLabel,playbackScale:3};
 })();
 if(typeof module!=='undefined')module.exports=FlightProfile;
 
@@ -242,12 +269,12 @@ if(typeof document!=='undefined')(()=>{
       <mask id="fp-falloff" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="310">
         <rect width="640" height="310" fill="url(#fp-bottom)" mask="url(#fp-sides)"/>
       </mask>
-      <radialGradient id="fp-earth" cx=".35" cy=".03" r=".92">
-        <stop stop-color="#303234"/><stop offset=".42" stop-color="#111214"/><stop offset="1" stop-color="#020203"/>
+      <radialGradient id="fp-shade" cx=".23" cy=".24" r=".82">
+        <stop stop-color="#000" stop-opacity="0"/>
+        <stop offset=".54" stop-color="#000" stop-opacity=".1"/>
+        <stop offset=".9" stop-color="#000" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".88"/>
       </radialGradient>
-      <pattern id="fp-dots" width=".034" height=".034" patternUnits="userSpaceOnUse">
-        <circle cx=".017" cy=".017" r=".008" fill="#aaa"/>
-      </pattern>
       <clipPath id="fp-disk"><circle r="1"/></clipPath>
       <g id="fp-booster" fill="url(#fp-metal)" stroke="#ddd" stroke-width=".21">
         <path d="M-13 -2.95H13.8V2.95H-13Z"/>
@@ -282,15 +309,6 @@ if(typeof document!=='undefined')(()=>{
       </g>
     </defs>`;
   function earth(g){
-    let grid='';
-    for(let i=1;i<=5;i++){
-      const c=Math.cos(i*Math.PI/12);
-      grid+='<ellipse rx="'+c+'" ry="1"/>';
-      for(const sign of [-1,1]){
-        const y=sign*Math.sin(i*Math.PI/12);
-        grid+=' <path d="M-1 '+y+' Q0 '+(y-.12*c)+' 1 '+y+'"/>';
-      }
-    }
     return `<g transform="translate(${g.earthX} ${g.earthY}) scale(${g.radius})">
       <defs>
         <radialGradient id="fp-atmosphere">
@@ -305,17 +323,8 @@ if(typeof document!=='undefined')(()=>{
       <circle r="${1+16/g.radius}" fill="url(#fp-atmosphere)"/>
       <circle r="1" fill="none" stroke="#ddd" vector-effect="non-scaling-stroke" stroke-width=".75"/>
       <g id="fp-map" clip-path="url(#fp-disk)">
-        <circle r="1" fill="url(#fp-earth)"/>
-        <g transform="rotate(-17)" fill="none" stroke="#ccc" stroke-opacity=".23" stroke-width=".005">
-          <path d="M0 -1V1M-1 0Q0 -.12 1 0"/>${grid}
-        </g>
-        <g fill="url(#fp-dots)" opacity=".8">
-          <path d="M-.95 -.56L-.63 -.77L-.45 -.69L-.29 -.72L-.13 -.58L-.27 -.51L-.19 -.4L-.39 -.21L-.48 -.18L-.5 -.02L-.38 .11L-.57 -.02L-.72 -.18L-.81 -.44Z
-                   M-.43 .06L-.23 .05L-.15 .14L.01 .18L-.02 .3L-.1 .4L-.19 .55L-.25 .74L-.33 .8L-.32 .51L-.41 .35L-.48 .18Z
-                   M-.29 -.8L-.07 -.92L.02 -.81L-.11 -.58L-.22 -.62Z
-                   M.16 -.36L.29 -.44L.23 -.56L.49 -.77L.68 -.65L1 -.64L1 -.22L.81 -.19L.72 -.03L.61 -.14L.59 -.03L.43 -.13L.32 -.25L.14 -.19Z
-                   M.15 -.19L.39 -.2L.5 -.09L.52 .01L.68 .06L.56 .18L.56 .34L.39 .56L.31 .45L.26 .21L.13 .18L.04 .05L.07 -.08Z"/>
-        </g>
+        <image class="fp-photo" href="images/earth.jpg" x="-1.525" y="-1.545" width="3.04" height="3.04"/>
+        <circle r="1" fill="url(#fp-shade)"/>
       </g>
     </g>`;
   }
@@ -327,16 +336,26 @@ if(typeof document!=='undefined')(()=>{
       <path id="fp-${key}-legs"/>
     </g><use href="#fp-${key}"/></g></g>`;
   let mode='suborbital',time=.42,visible=false,raf=0,previous=null;
-  const buttons=['suborbital','orbital'].map(get),play=get('traj-play');
-  const speed=get('traj-speed'),rates=[1,2,4];
+  const profiles=['suborbital','orbital','moon','mars'];
+  const buttons=profiles.map(get),play=get('traj-play');
+  const next=get('fp-next'),prev=get('fp-prev'),chapter=get('fp-chapter'),note=get('fp-note');
+  let events,trip,chapterIndex,profile,end,finish;
+  function seek(step){
+    const target=events[chapterIndex+step];
+    if(!target)return;
+    time=target[0];draw();sync();
+  }
+  prev.onclick=()=>seek(-1);next.onclick=()=>seek(1);
+  const speed=get('traj-speed'),rates=[1,0,2,4];
   let rate=2;
   try{
-    const saved=Number(localStorage.getItem('inspace.profile.rate'));
+    const saved=Number(localStorage.getItem('inspace.profile.rate')??2);
     if(rates.includes(saved))rate=saved;
   }catch{}
   function showRate(){
-    speed.textContent=rate+'×';
+    speed.textContent=rate===0?'1:1':rate+'×';
     speed.title=(currentLang==='ru'?'Скорость показа ':'Playback speed ')+speed.textContent;
+    if(!rate)speed.title=currentLang==='ru'?'Реальное время 1:1':'Real time 1:1';
     speed.setAttribute('aria-label',speed.title);
   }
   speed.addEventListener('click',()=>{
@@ -353,20 +372,28 @@ if(typeof document!=='undefined')(()=>{
     const orbitalDV=mode==='orbital'&&time>=21.72;
     const showPeriod=mode==='orbital'&&time>=13&&!orbitalDV;
     const label=showPeriod?(ru?'Период орбиты':'Orbit period'):text(orbitalDV?'dv':'boosterAlt');
-    const period=Math.round(FlightProfile.period);
     if(scene.burnLabel.textContent!==label)scene.burnLabel.textContent=label;
     const height=h=>h>=1?h.toFixed(1)+km:Math.round(h*1000)+m;
     const values=[height(d.h),
       d.v>=1?d.v.toFixed(3)+km+s:Math.round(d.v*1000)+m+s,
-      showPeriod?pad(period/3600)+':'+pad(period/60%60)+':'+pad(period%60):orbitalDV?d.dv.toFixed(1)+m+s:height(d.booster)];
+      showPeriod?FlightProfile.periodLabel(FlightProfile.period):orbitalDV?d.dv.toFixed(1)+m+s:height(d.booster)];
     readouts.forEach((node,i)=>{if(node.textContent!==values[i])node.textContent=values[i];});
   }
   function build(){
-    const g=FlightProfile.geometry(mode),x=g.padX;
+    const deep=mode==='moon'||mode==='mars',ru=currentLang==='ru';
+    const target=mode==='moon'?(ru?'Луна':'Moon'):(ru?'Марс':'Mars');
+    profile=deep?'orbital':mode;
+    const g=FlightProfile.geometry(profile),x=g.padX;
+    end=deep?44.5:FlightProfile.times[profile].end;
+    finish=deep?43:FlightProfile.times[profile].land;
+    events=ProfileView.chapters(mode);chapterIndex=-1;
+    prev.ariaLabel=ru?'Предыдущий этап':'Previous phase';
+    next.ariaLabel=ru?'Следующий этап':'Next phase';
     showRate();
-    buttons.forEach(b=>{b.textContent=text(b.id);b.setAttribute('aria-pressed',String(mode===b.id));});
+    buttons.forEach(b=>{b.textContent=b.id==='moon'?(ru?'Луна':'Moon'):b.id==='mars'?(ru?'Марс':'Mars'):text(b.id);b.setAttribute('aria-pressed',String(mode===b.id));});
     ['alt','speed'].forEach(key=>get('fp-'+key+'-label').textContent=text(key));
-    const tracks=g.tracks.map(name=>`<path class="fp-guide" d="${FlightProfile.track(mode,name)}"/>`).join('');
+    if(deep)g.tracks=['ascent','turn','back','insert'];
+    const tracks=g.tracks.map(name=>`<path class="fp-guide" d="${FlightProfile.track(profile,name)}"/>`).join('');
     const traces=g.tracks.map(name=>`<path class="fp-trace ${name}" id="fp-path-${name}"/>`).join('');
     // Keep type at native CSS resolution as the SVG changes scale.
     const captions=[];
@@ -388,8 +415,9 @@ if(typeof document!=='undefined')(()=>{
     const wideText=captions.splice(0).join('');
     const returning=marker(451,247,text('pad'),0,33)+marker(415,148,'Belly-flop',-48,28,'end')+
       marker(451,193,text('flip'),39,-15,'start');
-    host.innerHTML=`<svg viewBox="0 0 640 310" role="img" aria-label="${text(g.orbital?'orbitPath':'subPath')}">
+    host.innerHTML=`<svg viewBox="0 0 640 310" role="img" aria-label="${deep?target:text(g.orbital?'orbitPath':'subPath')}">
       ${art}
+      <g id="fp-primary">
       <g mask="url(#fp-falloff)"><g id="fp-world">
         ${earth(g)}
         <g id="fp-ground">
@@ -414,12 +442,14 @@ if(typeof document!=='undefined')(()=>{
         <g clip-path="url(#fp-detail-clip)"><g id="fp-pose"><use id="fp-detail-burn" href="#fp-exhaust"/><use id="fp-detail-hull" href="#fp-ship-body"/></g></g>
 
       </g>
-    </svg><div aria-hidden="true">
+      </g>${deep?ProfileView.svg:''}
+    </svg>${deep?ProfileView.overlay:''}<div id="fp-local-tags" aria-hidden="true">
       <div id="fp-early-text">${earlyText}</div>
       ${g.orbital?'<div id="fp-wide-text">'+wideText+'</div><div id="fp-late-text">'+captions.join('')+'</div>':''}
       <span class="fp-caption middle" id="fp-detail-label"></span>
     </div>`;
-    scene={plume:get('fp-detail-burn'),detail:get('fp-detail'),pose:get('fp-pose'),burnLabel:get('fp-burn-label'),hull:get('fp-detail-hull'),
+    trip=deep?ProfileView.bind(mode,ru):null;
+    scene={routes:host.querySelector('.fp-routes'),primary:get('fp-primary'),localTags:get('fp-local-tags'),plume:get('fp-detail-burn'),detail:get('fp-detail'),pose:get('fp-pose'),burnLabel:get('fp-burn-label'),hull:get('fp-detail-hull'),
       caption:get('fp-detail-label'),heat:get('fp-entry'),world:get('fp-world'),surface:get('fp-ground'),map:get('fp-map'),origin:get('fp-origin'),join:get('fp-separation'),
       earlyText:get('fp-early-text'),wideText:get('fp-wide-text'),lateText:get('fp-late-text'),
       early:get('fp-early'),wide:get('fp-wide'),late:get('fp-late'),
@@ -429,12 +459,42 @@ if(typeof document!=='undefined')(()=>{
     draw();sync();
   }
   function draw(){
-    const state=FlightProfile.sample(mode,time),{x,y,scale,zoom}=state.camera;
-    const orbital=mode==='orbital',s=state.ship;
-    const heat=orbital?27.46:10.58;
-    scene.heat.style.opacity=Math.max(0,1-Math.abs(time-heat)/1.18);
+    const i=events.findLastIndex(e=>time>=e[0]);
+    const index=Math.max(0,i);
+    if(index!==chapterIndex){
+      chapterIndex=index;
+      const ru=currentLang==='ru';
+      chapter.textContent=pad(index+1)+' / '+events.length+'   '+events[index][ru?2:1];
+      note.textContent=events[index][ru?4:3];
+      prev.disabled=index===0;next.disabled=index===events.length-1;
+    }
+    const away=trip&&time>=13;
+    if(trip&&scene.away!==away){
+      scene.away=away;
+      scene.primary.style.opacity=away?0:1;
+      scene.localTags.hidden=!!away;
+      if(away){
+        scene.map.style.display='';scene.map.style.opacity=1;
+      }else{
+        trip.hide();
+        for(const actor of scene.actors)actor.phase=null;
+        for(const key of ['alt','speed'])get('fp-'+key+'-label').textContent=text(key);
+        scene.tick=-1;
+      }
+    }
+    rail.style.transform='scaleX('+Math.min(1,time/finish)+')';
+    host.style.opacity=paused?1:Math.min(1,time/.42,(end-time)/.5);
+    if(away){trip.draw(time,events[index],paused||rate===0);return;}
+    if(trip){
+      const blend=Math.max(0,Math.min(1,(time-11.65)/1.35));
+      scene.routes.style.opacity=1-blend;
+    }
+    const state=FlightProfile.sample(profile,time),{x,y,scale,zoom}=state.camera;
+    const orbital=profile==='orbital',s=state.ship;
+    const heat=orbital?27.46:11.2;
+    scene.heat.style.opacity=Math.max(0,1-Math.abs(time-heat)/(orbital?1.18:.6));
     // In the widest view show the ship's attitude relative to the local horizon.
-    const wide=orbital&&zoom>.8,boost=time>7.5&&time<10.77;
+    const wide=!trip&&orbital&&zoom>.8,boost=time>7.5&&time<10.77;
     const touchdown=orbital?time>28.95:time>11.88;
     const inset=wide||boost||touchdown;
     const fade=wide?(zoom-.8)*5:boost?Math.min(time-7.5,10.77-time)*4:(time-(orbital?28.95:11.88))*3;
@@ -460,23 +520,22 @@ if(typeof document!=='undefined')(()=>{
     if(scene.tick!==tick||scene.phase!==s.phase||scene.lower!==state.booster.phase){
       telemetry(state.data);scene.tick=tick;scene.phase=s.phase;scene.lower=state.booster.phase;
     }
-    rail.style.transform='scaleX('+Math.min(1,time/FlightProfile.times[mode].land)+')';
     scene.world.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')');
     scene.map.style.display=zoom>.1?'':'none';
-    scene.map.style.opacity=zoom;
+    scene.map.style.opacity=zoom*zoom;
     scene.surface.style.opacity=1-zoom;
     scene.origin.style.opacity=Math.min(1,state.progress.ascent*10);
     scene.join.style.opacity=state.progress.ascent===1?1:0;
     scene.earlyText.style.opacity=scene.early.style.opacity=time<=13?Math.max(0,1-zoom*7):Number(mode==='suborbital');
     if(scene.wide){
-      scene.wideText.style.opacity=scene.wide.style.opacity=Math.max(0,zoom*6-5);
+      scene.wideText.style.opacity=scene.wide.style.opacity=trip?0:Math.max(0,zoom*6-5);
       scene.lateText.style.opacity=scene.late.style.opacity=time>13?Math.max(0,1-zoom*7):0;
     }
     for(const [name,path] of scene.lines){
       const u=state.progress[name];
       if(path.done===u)continue;
       path.done=u;
-      path.setAttribute('d',u?FlightProfile.track(mode,name,u):'');
+      path.setAttribute('d',u?FlightProfile.track(profile,name,u):'');
     }
     for(const actor of scene.actors){
       const {p,a,phase,burn,legs=0,opacity=1}=state[actor.key];
@@ -492,15 +551,33 @@ if(typeof document!=='undefined')(()=>{
         actor.phase=phase;actor.label.textContent=text(phase);
       }
     }
-    const remaining=FlightProfile.times[mode].end-time;
-    host.style.opacity=paused?1:Math.min(1,time/.42,remaining/.5);
+  }
+  function elapsed(t){
+    if(trip&&t>=13)return 520+trip.elapsed(t);
+    return FlightProfile.sample(profile,t).data.sec;
+  }
+  // Invert the monotone mission clock rather than scaling a timeline with
+  // different levels of time compression for ascent, coast and landing.
+  function realTime(t,dt){
+    if(t<.5||t>=finish)return t+dt;
+    const goal=elapsed(t)+dt;
+    let lo=t,hi=finish;
+    for(let i=0;i<42;i++){
+      const mid=(lo+hi)/2;
+      if(elapsed(mid)<goal)lo=mid;
+      else hi=mid;
+    }
+    return hi;
   }
   function frame(now){
-    if(previous!==null)time+=Math.min(.1,(now-previous)/1000)*rate/FlightProfile.playbackScale;
+    if(previous!==null){
+      const seconds=(now-previous)/1000;
+      time=rate===0?realTime(time,seconds):time+Math.min(.1,seconds)*rate/FlightProfile.playbackScale;
+    }
     previous=now;
-    if(time>=FlightProfile.times[mode].end){
+    if(time>=end){
       time=0;
-      mode=mode==='suborbital'?'orbital':'suborbital';
+      mode=profiles[(profiles.indexOf(mode)+1)%profiles.length];
       build();
       return;
     }
@@ -520,7 +597,9 @@ if(typeof document!=='undefined')(()=>{
     button.addEventListener('click',()=>select(button));
     button.addEventListener('keydown',e=>{
       if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-      e.preventDefault();buttons[1-i].focus();select(buttons[1-i]);
+      e.preventDefault();
+      const target=buttons[(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length];
+      target.focus();select(target);
     });
   });
   play.addEventListener('click',()=>{paused=!paused;draw();sync();});

@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const log=require('./flight-log');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json',
-  '.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+  '.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{
   const name=req.url.split('?')[0].replace(/^\/InSpace\//,'')||'index.html';
   const type=types[path.extname(name)];
@@ -95,6 +95,28 @@ async function run(){
     await p.click('#traj-speed');
     assert.equal(await text('#traj-speed'),'1×');
     await p.click('#traj-speed');
+    assert.equal(await text('#traj-speed'),'1:1');
+    await p.click('#traj-speed');
+    for(const [id,count] of [['suborbital',17],['orbital',24],['moon',23],['mars',23]]){
+      await p.click('#'+id);
+      const result=await p.evaluate(()=>{
+        const seen=new Set(),next=document.getElementById('fp-next'),prev=document.getElementById('fp-prev');
+        for(let i=0;i<30;i++){
+          const host=document.getElementById('traj-svg-wrap');
+          if(/NaN|Infinity/.test(host.innerHTML))throw Error('Non-finite trajectory');
+          seen.add(document.getElementById('fp-chapter').textContent);
+          if(next.disabled)break;
+          next.click();
+        }
+        const altitude=document.getElementById('fp-alt').textContent;
+        for(let i=0;i<30&&!prev.disabled;i++)prev.click();
+        return [seen.size,altitude,prev.disabled];
+      });
+      assert.equal(result[0],count,id);
+      assert.equal(result[2],true);
+      if(id==='moon'||id==='mars')assert.equal(parseInt(result[1]),id==='moon'?100:300);
+    }
+    console.log('PASS forward and back through all 87 chapters and 1:1 mode');
     await p.click('#orbital');
     await p.waitForSelector('#fp-path-transfer',{state:'attached'});
     assert.equal(await p.getAttribute('#orbital','aria-pressed'),'true');
@@ -131,6 +153,7 @@ async function run(){
     const cached=await p.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>
       (await (await caches.open(key)).keys()).map(r=>r.url))));
     assert.doesNotMatch(cached.flat().join(' '),/editor\./i);
+    for(const image of ['moon','earth','mars'])assert.ok(cached.flat().includes(base+'images/'+image+'.jpg'));
     for(const file of ['editor.html','editor.js','editor.css']){
       assert.equal((await p.request.get(base+file)).status(),404);
     }
